@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>止まり木</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+/* VOICE: 物静かで温かい、夜更けのバーのマスター。言葉少なく、余白多め。
+   IDEA: 店のメニュー表。ホームは「カウンター＋お品書き」で、各コースはお品書きから注文する。
+   PICTURE: ランプの灯るカウンターと酒棚、揺れる蝋燭。
+   COLOUR/TYPE: マホガニーの深い赤茶、ヒイラギの緑、蝋燭の灯り。見出しは Shippori Mincho、本文は Zen Kaku Gothic New。
+   LAYOUT: 狭い画面では情景が上、お品書きが下。各コースは一段組みで、上部の「カウンターへ戻る」で行き来する。 */
+/* DESIGN: Stitch「止まり木 — Late-Night Ginza Bar」。編集誌のような余白、マホガニーの階調、0.5pxの罫線。
+   紙（お品書き・コースター・便箋）だけがクリーム色。金色は各画面ひとつの主操作と選択状態だけ。 */
+:root{color-scheme:dark;
+  --bg:#140B0A;--c-low:#1E1210;--c-high:#2A1915;--ink:#F2E8DA;--mute:#A8957F;--muted2:#6E5E50;--line:#3A2620;
+  --glow:#E8B86B;--on-glow:#2A1710;--holly:#1F332A;--paper:#EFE4D2;--on-paper:#2A1710;--paper-mute:#655548;--paper-rule:#D5C6B0;
+  --mincho:"Shippori Mincho B1","Shippori Mincho",serif;--gothic:"Zen Kaku Gothic New",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,0,0,1);--m:24px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:#0d0706}
+body{max-width:430px;margin:0 auto!important;min-height:100vh;box-shadow:0 0 0 .5px var(--line)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.8 var(--gothic);letter-spacing:.02em;overflow-x:clip;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(242,232,218,.025) 1px,transparent 0);background-size:3px 3px}
+::selection{background:var(--glow);color:var(--on-glow)}
+h1,h2,h3{font-family:var(--mincho);font-weight:500;line-height:1.35;letter-spacing:.04em;text-wrap:balance;margin:0}
+a{color:var(--glow)}button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{min-height:44px;border-radius:999px;border:0;background:var(--c-high);color:var(--mute);padding:8px 16px;cursor:pointer;transition:color .18s ease-out,background-color .18s ease-out,opacity .18s ease-out,border-color .18s ease-out}
+button:hover{color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:1px solid var(--glow);outline-offset:3px}
+/* 主操作：画面にひとつの金色の横長ボタン */
+.pri{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px 24px;background:var(--glow);color:var(--on-glow);font-size:16px;font-weight:500}
+.pri:hover{color:var(--on-glow);opacity:.9}.pri:active{opacity:.8}
+/* 副操作：下線だけのテキストボタン */
+.ghost{background:transparent;border-radius:0;border-bottom:.5px solid var(--line);padding:8px 4px;color:var(--ink)}
+.ghost:hover{color:var(--glow);border-color:var(--glow)}
+.band{padding:32px max(var(--m),env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(var(--m),env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto}
+.tab{font-variant-numeric:tabular-nums}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+section.view:not([hidden]){animation:enter .32s var(--ease)}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* ホームではヘッダーを出さず、情景を全面に。内側の画面だけ細いヘッダー */
+.head{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top)}
+.head.home{position:absolute;inset:0 0 auto;background:transparent;pointer-events:none}
+.head.home .top{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(var(--m),env(safe-area-inset-left)) 0;max-width:calc(560px + var(--m)*2);margin:0 auto}
+.top .logo{font-family:var(--mincho);font-size:16px;text-decoration:none;color:var(--mute);letter-spacing:.2em;min-height:44px;display:flex;align-items:center}
+.top .back{font-size:12px;letter-spacing:.12em;color:var(--mute);text-decoration:none;min-height:44px;display:flex;align-items:center;transition:color .18s ease-out}
+.top .back:hover{color:var(--ink)}
+.strip{display:flex;gap:24px;overflow-x:auto;padding:0 max(var(--m),env(safe-area-inset-left));scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:var(--m);max-width:calc(560px + var(--m)*2);margin:0 auto}
+.strip::-webkit-scrollbar{display:none}
+.strip::after{content:"";flex:0 0 1px}
+.strip a{flex:none;scroll-snap-align:start;text-decoration:none;color:var(--mute);font-size:12px;letter-spacing:.12em;white-space:nowrap;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:color .18s ease-out}
+.strip a::after{content:"";width:4px;height:4px;border-radius:50%;background:transparent}
+.strip a:hover{color:var(--ink)}
+.strip a[aria-current=page]{color:var(--ink)}.strip a[aria-current=page]::after{background:var(--glow)}
+.strip[hidden]{display:none}
+.head:not(.home){border-bottom:.5px solid var(--line)}
+#closing{display:none;background:var(--holly);padding:12px max(var(--m),env(safe-area-inset-left));font-size:14px}
+#closing.on{display:flex;gap:8px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#closing span:first-child{font-family:var(--mincho)}
+#closing a{color:var(--ink);font-size:13px}
+#closing button{min-height:36px;padding:4px 14px;font-size:13px;background:transparent;color:var(--mute);border:.5px solid #3c5a4b}
+</style>
+<div class="head" id="head"><header class="top"><a class="logo" href="#home">止まり木</a><a class="back" id="back" href="#home" hidden>← お品書きへ戻る</a></header>
+<nav class="strip" id="strip" aria-label="コース移動" hidden></nav></div>
+<div id="closing"><span>「そろそろ看板の時間です。今夜はこのあたりで、いかがでしょう」</span><span><a href="#last">ラストオーダーへ</a> <button id="closeLater" style="margin-left:8px">もう少しだけ</button></span></div>
+
+<!-- ============ HOME ============ -->
+<style>
+#v-home{padding:0 0 calc(48px + env(safe-area-inset-bottom))}
+.hero{position:relative;padding-top:390px;overflow:hidden}
+.scene{position:absolute;inset:0 0 auto;height:390px;background:#140a09}
+.scene svg{filter:brightness(.55) saturate(.8)}
+.scene svg,.scene img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.scene svg{preserveAspectRatio:xMidYMid slice}
+.hero::before{content:"";position:absolute;inset:0 0 auto;height:390px;z-index:1;background:linear-gradient(to bottom,rgba(20,11,10,.45),transparent 30%,transparent 72%,var(--bg))}
+.hero .vert{position:absolute;top:48px;right:var(--m);z-index:2;writing-mode:vertical-rl;text-orientation:upright;font-family:var(--mincho);font-size:18px;letter-spacing:.3em;color:rgba(242,232,218,.92);text-decoration:none;pointer-events:auto;
+  /* 看板：半透明の黒い板に、内側の細い枠 */
+  background:rgba(10,5,4,.62);padding:14px 9px calc(14px - .3em);border-radius:2px;
+  box-shadow:inset 0 0 0 3px rgba(10,5,4,.62),inset 0 0 0 3.5px rgba(232,184,107,.35)}
+.flame{transform-origin:478px 236px;animation:fl 2.6s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:scale(1,1)}40%{transform:scale(.92,1.08) skewX(2deg)}70%{transform:scale(1.05,.95) skewX(-2deg)}}
+.greet{position:relative;z-index:2;padding:8px max(var(--m),env(safe-area-inset-left)) 0;max-width:calc(560px + var(--m)*2);margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.greet .meta{order:-1;margin:0;color:rgba(242,232,218,.85);font-size:12px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+/* ホームを開いたとき、写真の下の内容が順にふわっと浮かび上がる */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.greet .meta,.greet h1,.greet .say,#v-home .coaster,#v-home .wrap.home{animation:rise 1.6s cubic-bezier(.2,0,0,1) both}
+.greet .meta{animation-delay:.3s}
+.greet h1{animation-delay:.55s}
+.greet .say{animation-delay:.8s}
+#v-home .coaster{animation-name:riseTilt;animation-delay:1.15s}
+#v-home .wrap.home{animation-delay:1.45s}
+@keyframes riseTilt{from{opacity:0;transform:translateY(14px) rotate(-3deg)}to{opacity:1;transform:rotate(-3deg)}}
+.greet h1{font-size:32px;line-height:42px;letter-spacing:.04em}
+.greet .say{margin:0;font-family:var(--mincho);font-size:18px;line-height:28px;letter-spacing:.04em;color:rgba(242,232,218,.9);text-wrap:pretty}
+.coaster{margin:24px auto 0;width:192px;height:192px;border-radius:50%;background:var(--paper);color:var(--on-paper);transform:rotate(-3deg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;position:relative}
+.coaster::before{content:"";position:absolute;inset:10px;border-radius:50%;border:.5px solid var(--paper-rule);pointer-events:none}
+.coaster[hidden]{display:none}
+.coaster .disc{display:none}
+.coaster>div:last-child{display:flex;flex-direction:column;align-items:center;gap:6px}
+.coaster p{order:-1;margin:0;font-family:var(--mincho);font-size:15px;line-height:1.75;text-wrap:pretty}
+.coaster small{font-size:11px;letter-spacing:.12em;color:var(--paper-mute);line-height:1.5}
+.coaster #cbf:empty{display:none}
+.menu{margin:0 auto;max-width:560px;background:var(--paper);color:var(--on-paper);border-radius:20px;padding:32px 24px}
+.wrap.home{padding:0 max(var(--m),env(safe-area-inset-left))}
+.menu h2{font-size:22px;line-height:32px;text-align:center;letter-spacing:.2em}
+.menu .orn{display:flex;align-items:center;gap:8px;width:128px;margin:8px auto 32px}
+.menu .orn::before,.menu .orn::after{content:"";flex:1;border-top:.5px solid var(--paper-rule)}
+.menu .orn i{width:6px;height:6px;background:var(--paper-mute);transform:rotate(45deg)}
+.menu .sub{text-align:center;color:var(--paper-mute);font-size:12px;letter-spacing:.12em;margin:0 0 32px}
+.menu ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:24px}
+.menu a{display:block;text-decoration:none;color:inherit;min-height:44px;padding:4px 0}
+.menu a:hover .nm{opacity:.75}
+.menu .row{display:flex;align-items:baseline}
+.menu .nm{font-family:var(--mincho);font-size:18px;line-height:28px;font-weight:500;letter-spacing:.04em;white-space:nowrap;transition:opacity .18s ease-out}
+.menu .dots{flex:1;border-bottom:1px dotted var(--paper-rule);margin:0 8px}
+.menu .tm{font-size:12px;letter-spacing:.12em;color:var(--paper-mute);white-space:nowrap}
+.menu .ds{font-size:15px;line-height:27px;color:var(--paper-mute);margin-top:4px}
+</style>
+<section class="view" id="v-home">
+  <div class="hero">
+    <div class="scene" aria-hidden="true">
+      <svg viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="lamp" cx="50%" cy="10%" r="70%"><stop offset="0" stop-color="#f6c77f" stop-opacity=".55"/><stop offset="1" stop-color="#f6c77f" stop-opacity="0"/></radialGradient>
+          <linearGradient id="ctr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3a24"/><stop offset=".12" stop-color="#3e2015"/><stop offset="1" stop-color="#1c0e0a"/></linearGradient>
+          <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a04a"/><stop offset="1" stop-color="#9c4f1d"/></linearGradient>
+          <g id="b1"><rect x="-11" y="-70" width="22" height="70" rx="5"/><rect x="-4" y="-92" width="8" height="24" rx="2"/></g>
+          <g id="b2"><rect x="-15" y="-56" width="30" height="56" rx="8"/><rect x="-5" y="-74" width="10" height="20" rx="2"/></g>
+        </defs>
+        <rect width="600" height="360" fill="#241210"/>
+        <rect width="600" height="360" fill="url(#lamp)"/>
+        <g fill="#3a2016"><rect x="40" y="112" width="520" height="8"/><rect x="40" y="200" width="520" height="8"/></g>
+        <g opacity=".95">
+          <use href="#b1" x="80" y="112" fill="#2f4a3a"/><use href="#b2" x="120" y="112" fill="#6b2a22"/><use href="#b1" x="160" y="112" fill="#8a5a2a"/>
+          <use href="#b2" x="205" y="112" fill="#3b2a4a"/><use href="#b1" x="390" y="112" fill="#6b2a22"/><use href="#b2" x="430" y="112" fill="#2f4a3a"/>
+          <use href="#b1" x="470" y="112" fill="#a07a3a"/><use href="#b2" x="515" y="112" fill="#5a3020"/>
+          <use href="#b2" x="95" y="200" fill="#8a5a2a"/><use href="#b1" x="140" y="200" fill="#2f4a3a"/><use href="#b1" x="420" y="200" fill="#3b2a4a"/><use href="#b2" x="470" y="200" fill="#6b2a22"/><use href="#b1" x="515" y="200" fill="#8a5a2a"/>
+        </g>
+        <g fill="#f6d9a8" opacity=".25"><rect x="76" y="50" width="3" height="50"/><rect x="386" y="50" width="3" height="50"/><rect x="466" y="50" width="3" height="50"/><rect x="136" y="150" width="3" height="40"/></g>
+        <path d="M300 0v38" stroke="#140a08" stroke-width="2"/><path d="M276 38h48l-10 22h-28z" fill="#140a08"/><ellipse cx="300" cy="62" rx="14" ry="4" fill="#ffd89a"/>
+        <rect x="0" y="252" width="600" height="108" fill="url(#ctr)"/>
+        <rect x="0" y="252" width="600" height="4" fill="#8a4c2e"/>
+        <ellipse cx="300" cy="300" rx="60" ry="7" fill="#000" opacity=".35"/>
+        <path d="M272 238h56l-6 58a6 6 0 0 1-6 5h-32a6 6 0 0 1-6-5z" fill="#ffffff22" stroke="#ffffff55"/>
+        <path d="M276 258h48l-4 37a5 5 0 0 1-5 4h-30a5 5 0 0 1-5-4z" fill="url(#liq)"/>
+        <rect x="286" y="256" width="16" height="14" rx="3" fill="#ffffff66" transform="rotate(-12 294 263)"/>
+        <rect x="282" y="243" width="4" height="50" fill="#ffffff44"/>
+        <ellipse cx="478" cy="300" rx="34" ry="5" fill="#000" opacity=".35"/>
+        <rect x="462" y="250" width="32" height="48" rx="4" fill="#efe0c4"/><rect x="462" y="250" width="32" height="6" rx="3" fill="#d9c49c"/>
+        <path d="M478 250v-8" stroke="#2a1a10" stroke-width="2"/>
+        <circle cx="478" cy="232" r="40" fill="#f6c77f" opacity=".14"/>
+        <path class="flame" d="M478 214c7 10 8 16 0 24c-8-8-7-14 0-24z" fill="#ffd27a"/>
+        <path d="M110 294c0-16 12-26 30-26s30 10 30 26z" fill="#4a1f1a"/><circle cx="140" cy="272" r="3" fill="#f2c27b"/>
+      </svg>
+      <img src="hero-bar-lounge.jpg" alt="" onerror="this.remove()" style="object-position:58% 20%">
+    </div>
+    <a class="vert" href="#home">止まり木</a>
+    <div class="greet">
+      <h1 id="hello">いらっしゃいませ</h1>
+      <p class="say" id="say"></p>
+      <p class="meta" id="meta"></p>
+    </div>
+  </div>
+  <div class="coaster" id="coaster"><div class="disc">止まり木</div><div><small id="cdate">今夜のコースター</small><p id="ctext">「寒い夜に、ようこそ。」</p><small id="cbf"></small></div></div>
+  <div class="wrap home" style="margin-top:32px">
+  <nav class="menu" aria-label="お品書き">
+    <h2>お品書き</h2><div class="orn" aria-hidden="true"><i></i></div>
+    <ul id="menu"></ul>
+  </nav>
+  </div>
+</section>
+
+<!-- ============ COURSE COMMON ============ -->
+<style>
+.course{max-width:560px;margin:0 auto}
+.course h2{font-size:32px;line-height:42px}
+.lead{font-family:var(--mincho);font-size:18px;line-height:28px;letter-spacing:.04em;color:var(--mute);margin:8px 0 32px;text-wrap:pretty}
+.lead a{color:var(--ink);text-underline-offset:4px;text-decoration-thickness:.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;font-size:15px;background:var(--c-high);color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--glow);color:var(--on-glow)}
+.card{padding:16px 0 0;margin-top:24px;border-top:.5px solid var(--line)}
+.lbl{font-size:12px;letter-spacing:.12em;color:var(--mute);margin:32px 0 8px;display:block}
+input[type=text],input[type=time]{width:100%;background:transparent;border:0;border-bottom:.5px solid var(--line);border-radius:0;padding:8px 0;min-height:44px;font-family:var(--mincho);font-size:18px;color:var(--ink);transition:border-color .18s ease-out}
+input[type=text]:focus,input[type=time]:focus{outline:none;border-color:var(--glow)}
+input::placeholder,textarea::placeholder{color:var(--muted2)}
+textarea{width:100%;border:0;border-radius:12px;padding:12px 16px;background:var(--c-low);color:var(--ink);font-size:15px}
+.note{font-size:12px;line-height:1.7;letter-spacing:.06em;color:var(--mute)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:24px}
+.actions.col{flex-direction:column}
+</style>
+
+<!-- ============ 一杯目 ============ -->
+<style>
+.grp{font-size:12px;letter-spacing:.12em;color:var(--mute);margin:24px 0 8px}
+.grp:first-child{margin-top:0}
+.ingtools{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-top:24px;padding-top:8px;border-top:.5px solid var(--line)}
+.tgl{background:transparent;padding:8px 0;border-radius:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;color:var(--mute)}
+.tgl::before{content:"";width:16px;height:16px;border-radius:50%;border:.5px solid var(--line);background:var(--c-low);transition:background-color .18s ease-out,border-color .18s ease-out}
+.tgl[aria-pressed=true]{color:var(--ink)}.tgl[aria-pressed=true]::before{background:var(--glow);border-color:var(--glow)}
+.tgl.plain::before{display:none}
+.rec{display:flex;flex-direction:column;gap:24px;padding-top:24px;margin-top:32px}
+.rec .head2{display:flex;flex-direction:column;gap:8px}
+.rec .tags{display:flex;gap:8px;flex-wrap:wrap}
+.rec .tag{font-size:12px;letter-spacing:.12em;line-height:18px;padding:4px 16px;border-radius:999px;background:var(--c-high);color:var(--mute)}
+.rec .tag.a{background:var(--holly);color:var(--ink)}
+.rec h3{font-size:28px;line-height:38px;margin-top:4px}
+.spec{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:.5px solid var(--line);border-bottom:.5px solid var(--line);padding:8px 0;margin:0;font-size:12px;letter-spacing:.06em;color:var(--mute);font-variant-numeric:tabular-nums}
+.spec span{text-align:center}.spec span:first-child{text-align:left}.spec span:last-child{text-align:right}
+.spec i{flex:none;width:.5px;height:12px;background:var(--line)}
+.rec h4{margin:0 0 8px;font-size:12px;font-weight:400;letter-spacing:.12em;color:var(--mute)}
+.rec .mat{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rec .mat li{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.rec .mat span:first-child{flex:1;color:var(--ink)}.rec .mat span:last-child{max-width:55%;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.rec .mat li.no{opacity:.45}
+.opt{font-size:12px;letter-spacing:.12em;color:var(--mute);margin-left:4px}
+.rec ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.rec ol li{display:flex;align-items:baseline;gap:16px;text-wrap:pretty}
+.rec ol li b{flex:none;font-family:var(--mincho);font-weight:500;font-size:18px;color:var(--glow);min-width:1.1em}
+.tip{font-family:var(--mincho);color:var(--mute);border-left:.5px solid var(--glow);padding:4px 0 4px 16px;margin:0;text-wrap:pretty}
+.rec .miss{font-size:12px;letter-spacing:.06em;color:var(--glow);margin:0}
+.rec+.rec{margin-top:16px;border-top:.5px solid var(--line)}
+#recs>.card.note{border-top:.5px solid var(--line);margin-top:24px}
+#aiDrinkBox{font-family:var(--mincho);font-size:15px}
+#aiDrink{white-space:pre-wrap}
+</style>
+<section class="view band" id="v-drink" hidden><div class="course split">
+  <div class="pane-l">
+  <h2>一杯目</h2>
+  <p class="lead">「冷蔵庫や棚にあるものを教えてください。そこから今夜の一杯をお作りします。」</p>
+  <div id="ings"></div>
+  <div class="ingtools"><button class="tgl" id="noAlc" aria-pressed="false">アルコールなしだけ</button><button class="tgl plain" id="clearIng">選択を外す</button></div>
+  <p class="note" id="canMake" style="margin:4px 0 0"></p>
+  </div>
+  <div class="pane-r">
+  <div id="recs"></div>
+  <div class="card" id="aiDrinkBox" hidden><div id="aiDrink"></div></div>
+  <div class="actions"><button class="ghost" id="askDrink">マスターにおまかせで考えてもらう</button></div>
+  <p class="note" style="margin-top:32px">純アルコール量は「量(ml)×度数×0.8」で出した目安です（ウイスキーなどの蒸留酒は40%、ワインは12%、リキュールは20%で計算）。一般に、1日の適量はおよそ20gまでとされています。</p>
+  </div>
+</div></section>
+
+<!-- ============ カウンター ============ -->
+<style>
+#v-counter{padding-bottom:0}
+#moods{padding-bottom:16px;border-bottom:.5px solid var(--line)}
+#moods .chip{background:var(--c-low);font-size:12px;letter-spacing:.12em}
+#moods[hidden]{display:none}
+#log{display:flex;flex-direction:column;gap:32px;padding-top:32px;min-height:30vh}
+.msg{white-space:pre-wrap;text-wrap:pretty}
+.msg.m{align-self:flex-start;max-width:36em;font-family:var(--mincho);font-size:18px;line-height:1.6;letter-spacing:.04em;color:var(--ink)}
+.msg.m::before{content:"マスター";display:block;font-family:var(--gothic);font-size:12px;letter-spacing:.12em;color:var(--mute);margin-bottom:8px}
+.msg.u{align-self:flex-end;max-width:82%;background:var(--c-high);border-radius:12px;padding:8px 16px;font-size:15px}
+.compose{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:.5px solid var(--line);margin:48px calc(var(--m)*-1) 0;padding:16px var(--m) calc(16px + env(safe-area-inset-bottom))}
+.compose textarea{flex:1;min-height:44px;max-height:160px;resize:none;border-radius:22px;padding:10px 18px;line-height:1.6}
+.compose textarea:focus{outline:1px solid var(--glow);outline-offset:0}
+.send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--glow);color:var(--on-glow);display:grid;place-items:center}
+.send:hover{color:var(--on-glow);opacity:.9}
+.send svg{width:16px;height:16px}
+#chatNote{margin:16px 0 0;padding-bottom:16px}
+#clearChat{min-height:32px;padding:2px 0;margin-left:8px;font-size:12px;background:transparent;border-radius:0;border-bottom:.5px solid var(--line)}
+</style>
+<section class="view band" id="v-counter" hidden><div class="course">
+  <h2>カウンター</h2>
+  <p class="lead">マスターが話を聞きます。話したくなければ、<a href="#quiet">静かな一杯</a>へどうぞ。</p>
+  <div class="chips" id="moods"></div>
+  <div id="log"></div>
+  <p class="note" id="chatNote">マスターの返事は Claude が考えます。会話はこの端末と、あなた専用の保存場所にだけ残ります。<button id="clearChat">会話を消す</button></p>
+  <form class="compose" id="compose"><label for="said" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">マスターに話しかける</label><textarea id="said" rows="1" placeholder="マスターに話しかける"></textarea><button class="send" type="submit" aria-label="話す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></form>
+</div></section>
+
+<!-- ============ 静かな一杯 ============ -->
+<style>
+.quiet{text-align:center;min-height:calc(100vh - 160px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.quiet h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.quiet .lead{font-size:15px;margin:0 0 32px}
+.qwrap{position:relative;width:192px;height:192px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 45%,#3a2216,var(--bg) 70%)}
+.qwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qcandle{width:100%;height:100%;display:block}
+.qcandle .flame{transform-origin:100px 96px}
+#qtime{font-family:var(--mincho);font-size:32px;line-height:42px;letter-spacing:.04em;margin:32px 0 0;font-variant-numeric:tabular-nums}
+.qlbl{font-size:12px;letter-spacing:.12em;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="view band" id="v-quiet" hidden><div class="course quiet">
+  <h2>静かな一杯</h2>
+  <p class="lead">「マスターはグラスを拭いています。何も話さなくてかまいません。」</p>
+  <div class="qwrap"><svg class="qcandle" viewBox="0 0 200 220" aria-hidden="true">
+    <circle cx="100" cy="90" r="80" fill="#f6c77f" opacity=".12"/><circle cx="100" cy="90" r="44" fill="#f6c77f" opacity=".14"/>
+    <path class="flame" d="M100 54c14 18 15 30 0 44c-15-14-14-26 0-44z" fill="#ffd27a"/><path d="M100 76c5 8 5 13 0 20c-5-7-5-12 0-20z" fill="#fff3d0"/>
+    <path d="M100 98v10" stroke="#2a1a10" stroke-width="3"/>
+    <rect x="70" y="108" width="60" height="92" rx="6" fill="#efe0c4"/><rect x="70" y="108" width="60" height="10" rx="5" fill="#d9c49c"/>
+    <ellipse cx="100" cy="204" rx="56" ry="7" fill="#000" opacity=".4"/>
+  </svg></div>
+  <p id="qtime">0:00</p>
+  <p class="qlbl">静かに過ごした時間</p>
+  <div class="actions" style="justify-content:center;margin-top:40px"><button class="ghost" id="snd">店の音を流す</button></div>
+  <p class="note" style="margin-top:16px">氷の音、薪のはぜる音、遠くの和音。どれもこの画面の中で作っている音です。</p>
+</div></section>
+
+<!-- ============ 灯り ============ -->
+<style>
+.lights{min-height:calc(100vh - 160px);display:flex;flex-direction:column}
+.lights h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lights .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
+#candles{display:flex;flex-wrap:wrap;gap:16px 8px;justify-content:center;align-items:flex-end;padding:32px 0;width:100%}
+.cd{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:16px;font-size:12px;letter-spacing:.12em;color:var(--mute)}
+.cd:nth-child(4n+2){transform:translateY(-16px)}.cd:nth-child(4n+3){transform:translateY(8px)}.cd:nth-child(4n){transform:translateY(-8px)}
+.cd.you{color:var(--ink)}
+.cd svg{width:32px;height:48px;color:var(--glow);overflow:visible;transition:transform .32s var(--ease)}
+.cd .halo{opacity:.14;transition:opacity .32s ease-out}
+.cd.cheer svg{transform:scale(1.25)}.cd.cheer .halo{opacity:.4}
+#lcount{font-family:var(--mincho);font-size:22px;line-height:32px;letter-spacing:.04em;text-align:center;margin:0;font-variant-numeric:tabular-nums}
+.lights .lead{font-family:var(--gothic);font-size:15px;line-height:27px;text-align:center;margin:8px 0 0}
+</style>
+<section class="view band" id="v-lights" hidden><div class="course lights">
+  <h2>灯り</h2>
+  <div class="stage">
+    <div id="candles"></div>
+    <div><p id="lcount"></p>
+    <p class="lead">名前は知らなくても、同じ夜を過ごしています。言葉は交わせません。できるのは乾杯だけです。</p></div>
+  </div>
+  <div class="actions" style="margin-top:32px"><button class="pri" id="cheers">乾杯を送る</button></div>
+  <p class="note" style="text-align:center;margin-top:16px">このページのリンクを、同じ夜をひとりで過ごす友だちに渡しておくと、その人が開いているあいだ蝋燭が並びます。名前は表示されません。</p>
+</div></section>
+
+<!-- ============ 一通だけの手紙 ============ -->
+<style>
+.letter h2.q{font-size:22px;line-height:32px;margin-top:0}
+.letter .lead{font-family:var(--gothic);font-size:15px;line-height:27px;margin:8px 0 0}
+.paper{background:var(--paper);color:var(--on-paper);border-radius:20px;padding:24px;margin-top:8px}
+#draft{display:block;width:100%;min-height:192px;background:transparent;border:0;border-radius:0;padding:0;color:var(--on-paper);font-family:var(--mincho);font-size:18px;line-height:32px;letter-spacing:.04em;resize:vertical;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--paper-rule) 31px 32px);background-attachment:local}
+#draft::placeholder{color:var(--paper-mute)}
+#draft:focus{outline:none}
+.paper:focus-within{outline:1px solid var(--glow);outline-offset:3px}
+</style>
+<section class="view band" id="v-letter" hidden><div class="course letter split">
+  <div class="pane-l">
+  <h2 class="q">「最近、声を聞いていない方はいますか」</h2>
+  <p class="lead">短いメッセージを一緒に考えます。送るかどうかは、あなたが決めてください。</p>
+  <label class="lbl" for="to">相手の呼び方</label><input type="text" id="to" placeholder="例：ゆうこ、先輩、母さん">
+  <span class="lbl">どんな間柄ですか</span><div class="chips" id="rel"></div>
+  <span class="lbl">伝えたいこと</span><div class="chips" id="aim"></div>
+  <label class="lbl" for="extra">ひとこと添えるなら（任意）</label><input type="text" id="extra" placeholder="例：去年の忘年会、楽しかった">
+  <div class="actions" style="margin-top:32px;gap:24px"><button class="ghost" id="mkLetter">下書きをつくる</button><button class="ghost" id="aiLetter">マスターと整える</button></div>
+  </div>
+  <div class="pane-r">
+  <label class="lbl" for="draft">下書き</label><div class="paper"><textarea id="draft" placeholder="ここに下書きが入ります"></textarea></div>
+  <div class="actions col"><button class="pri" id="copyLetter">コピーする</button><span class="note" id="copied"></span></div>
+  <p class="note" style="text-align:center">このアプリからは送信しません。コピーして、いつものメッセージアプリから送れます。下書きのまま閉じても十分です。</p>
+  </div>
+</div></section>
+
+<!-- ============ ラストオーダー ============ -->
+<style>
+.closeRow{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:24px 0;border-top:.5px solid var(--line);border-bottom:.5px solid var(--line)}
+.closeRow label{font-size:12px;letter-spacing:.12em;color:var(--mute)}
+.closeRow small{display:block;font-size:11px;color:var(--muted2);letter-spacing:.06em;margin-top:4px}
+#closeAt{width:auto;max-width:180px;border:0;text-align:right;font-family:var(--mincho);font-size:32px;line-height:42px;padding:0;font-variant-numeric:tabular-nums}
+#closeAt::-webkit-calendar-picker-indicator{filter:invert(.7);opacity:.5}
+#out{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity 2.4s;z-index:9;padding:48px var(--m)}
+#out.on{opacity:1;pointer-events:auto}
+#out>div{display:flex;flex-direction:column;align-items:center;gap:32px;max-width:28em}
+#out .ember{width:176px;height:176px;border-radius:50%;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 55%,#2a1810,var(--bg) 70%)}
+#out .ember img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#out p{margin:0;font-family:var(--mincho);font-size:18px;line-height:1.9;letter-spacing:.04em;text-wrap:pretty}
+#outBack{color:var(--mute)}
+</style>
+<section class="view band" id="v-last" hidden><div class="course">
+  <h2>ラストオーダー</h2>
+  <p class="lead">「良い店は、お客様を朝まで引き止めません。」</p>
+  <div class="closeRow"><label for="closeAt">看板の時刻<small>過ぎるとマスターが声をかけます</small></label><input type="time" id="closeAt"></div>
+  <span class="lbl">明日の朝ごはん</span><div class="chips" id="bfs"></div>
+  <input type="text" id="bfFree" placeholder="ほかのものなら、ここに" style="margin-top:16px">
+  <div class="actions" style="margin-top:48px"><button class="pri" id="closeNow">お会計（灯りを落とす）</button></div>
+  <p class="note" style="text-align:center;margin-top:16px">閉店すると、マスターが今夜のひとことをコースターに書いておきます。次に店を開けたとき、カウンターに置いてあります。</p>
+</div></section>
+<div id="out" role="dialog" aria-live="polite"><div><div class="ember" aria-hidden="true"><svg viewBox="0 0 200 200" width="100%" height="100%"><path d="M100 96c-6-14 8-20 2-34" stroke="#6E5E50" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/><path d="M100 98v8" stroke="#2a1a10" stroke-width="3"/><rect x="74" y="106" width="52" height="80" rx="6" fill="#d9c9ae"/><rect x="74" y="106" width="52" height="9" rx="4" fill="#bfae90"/></svg></div><p id="outMsg">おやすみなさい。</p><button class="ghost" id="outBack">カウンターに戻る</button></div></div>
+
+<!-- ============ PC：スマホのデザインを見開きに展開 ============ -->
+<style>
+@media (min-width:1024px){
+  :root{--m:48px}
+  body{max-width:none;box-shadow:none}
+
+  /* ヘッダー：全幅。コース名はすべて見えるので中央にそろえる */
+  .top{max-width:1200px;padding:12px var(--m) 0}
+  .strip{max-width:1200px;justify-content:center;gap:40px;overflow:visible;padding:0 var(--m) 4px}
+  .strip::after{display:none}
+  .strip a{font-size:13px}
+  #closing{justify-content:center;gap:8px 32px}
+
+  /* ホーム：左に写真（固定）、右に挨拶・コースター・お品書き */
+  #v-home{display:grid;grid-template-columns:minmax(0,1fr) min(620px,46vw);grid-template-rows:auto auto 1fr;padding:0;min-height:100vh}
+  .hero{display:contents}
+  .hero::before{content:none}
+  .scene{grid-column:1;grid-row:1/-1;position:sticky;top:0;height:100vh;align-self:start}
+  .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,11,10,.4),transparent 25%),linear-gradient(to right,transparent 72%,var(--bg))}
+  .scene img{object-position:55% 50%!important}
+  .hero .vert{grid-column:1;grid-row:1;position:sticky;top:56px;justify-self:end;align-self:start;margin:56px 56px 0 0;font-size:22px;padding:18px 11px calc(18px - .3em)}
+  .greet{grid-column:2;grid-row:1;max-width:none;margin:0;padding:120px var(--m) 0 24px;gap:12px}
+  .greet h1{font-size:40px;line-height:54px}
+  .greet .say{font-size:20px;line-height:32px}
+  #v-home .coaster{grid-column:2;grid-row:2;margin:48px 0 0 24px;width:200px;height:200px}
+  #v-home .wrap.home{grid-column:2;grid-row:3;margin:48px 0 0!important;padding:0 var(--m) 80px 24px;max-width:none}
+  .menu{max-width:none;padding:40px 40px 44px}
+  .menu ul{display:grid;grid-template-columns:1fr;gap:24px}
+
+  /* 内側の画面：ひと回り広く、上下にゆとり */
+  .band{padding:56px var(--m) 96px}
+  .course{max-width:720px}
+  .course h2{font-size:36px;line-height:48px}
+
+  /* 二段組み：一杯目・手紙 */
+  .course.split{max-width:1120px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:0 80px;align-items:start}
+  .split .pane-l{position:sticky;top:140px;max-height:calc(100vh - 160px);overflow:auto;scrollbar-width:thin;padding-right:8px}
+  .split .pane-r{border-left:.5px solid var(--line);padding-left:80px;margin-left:-80px;min-height:60vh}
+  #v-drink .pane-r>#recs>.rec:first-child,#v-drink .pane-r>#recs>.card:first-child{margin-top:0;padding-top:0;border-top:0}
+  #v-letter .pane-r{padding-top:0}
+  #v-letter .pane-r>.lbl:first-child{margin-top:0}
+  #v-letter .pane-l{position:static;max-height:none;overflow:visible}
+  #v-letter .pane-r{position:sticky;top:140px}
+  #draft{min-height:320px}
+  .letter h2.q{font-size:24px;line-height:36px;text-wrap:wrap;word-break:keep-all}
+
+  /* 静かな一杯・灯り・ラストオーダー */
+  .quiet,.lights{min-height:calc(100vh - 220px)}
+  .qwrap{width:240px;height:240px}
+  #qtime{font-size:40px;line-height:52px}
+  .lights .actions,#v-last .actions{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+  .cd{flex-basis:80px}
+  .cd svg{width:40px;height:60px}
+  #v-last .course{max-width:640px}
+  #v-counter .course{max-width:760px}
+}
+</style>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowStr=()=>{const d=new Date();return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${pad(d.getMinutes())}`};
+
+/* ---- 保存：この端末＋あなた専用の保存場所 ---- */
+let S={closeAt:'01:00',chat:[],coaster:null,letter:{},later:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('tomarigi')||'{}'))}catch(e){}
+let db=null,docRef=null,saveT=0;
+function save(){try{localStorage.setItem('tomarigi',JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(()=>{if(docRef)docRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},800)}
+
+/* ---- ホーム ---- */
+const MENU=[
+ ['drink','一杯目','冷蔵庫から','手もとの材料で、今夜の一杯を。'],
+ ['counter','カウンター','話す','マスターが話を聞きます。'],
+ ['quiet','静かな一杯','黙る','話さなくていい夜に。'],
+ ['lights','灯り','乾杯','いま店にいる人の数だけ蝋燭が灯ります。'],
+ ['letter','一通だけの手紙','書く','しばらく連絡していない誰かへ。'],
+ ['last','ラストオーダー','帰る','朝ごはんを決めて、灯りを落とします。']];
+$('#menu').innerHTML=MENU.map(m=>`<li><a href="#${m[0]}"><div class="row"><span class="nm">${m[1]}</span><span class="dots"></span><span class="tm">${m[2]}</span></div><div class="ds">${m[3]}</div></a></li>`).join('');
+$('#strip').innerHTML=MENU.map(m=>`<a href="#${m[0]}">${m[1]}</a>`).join('');
+function greet(){
+  const d=new Date(),h=d.getHours(),md=(d.getMonth()+1)*100+d.getDate();
+  let hi='いらっしゃいませ',say;
+  if(md===1224){hi='よくいらっしゃいました';say='イブの夜ですね。今夜はこの店も、おひとりのお客様ばかりです。どうぞ、奥の席へ。'}
+  else if(md===1225){hi='メリークリスマス';say='クリスマスの夜にお越しいただけて嬉しいです。ゆっくりしていってください。'}
+  else if(h>=5&&h<11){hi='おはようございます';say='朝の店は掃除の途中ですが、コーヒーくらいならお出しできますよ。'}
+  else if(h<17&&h>=11){say='まだ明るいうちからとは、珍しい。たまにはいいものです。'}
+  else if(h>=17&&h<22){say='寒かったでしょう。まずは温かいものから始めましょうか。'}
+  else say='夜も更けてきました。今夜は、どんな一杯にしましょう。';
+  $('#hello').textContent=hi;$('#say').textContent='「'+say+'」';
+  $('#meta').textContent=`${d.getMonth()+1}月${d.getDate()}日　${pad(d.getHours())}:${pad(d.getMinutes())}　開店中`;
+  if(S.coaster){$('#coaster').hidden=false;$('#cdate').textContent=S.coaster.label;$('#ctext').textContent='「'+S.coaster.text.replace(/^「|」$/g,'')+'」';$('#cbf').textContent=S.coaster.bf?'今朝の朝ごはん：'+S.coaster.bf:''}
+}
+
+/* ---- 一杯目 ---- */
+const GROUPS=[['お酒',['赤ワイン','白ワイン','スパークリングワイン','日本酒','ウイスキー','ラム','ジン','ウォッカ','ブランデー','カシスリキュール','コーヒーリキュール']],
+ ['割るもの',['炭酸水','オレンジジュース','りんごジュース','ぶどうジュース','牛乳','生クリーム','コーヒー','紅茶','ココア']],
+ ['香りと甘み',['みかん','レモン','ライム','ミント','生姜','シナモン','ナツメグ','はちみつ','砂糖','バター','卵','ビターズ']]];
+const SYR='シロップは、砂糖とお湯を1：1で溶かして冷ましたもの。';
+const SHK='シェーカーがなければ、ふたがしっかり閉まる瓶（ジャムの空き瓶など）に氷と材料を入れて振れば十分です。';
+/* m: [材料, 分量, 必要な手もと材料（空なら水・お湯・氷）, 1=なくても可] / alc: [[ml,度数%],…] / k: 作り方の種類 */
+const RECS=[
+ {n:'ホットワイン',k:'温める',alc:[[150,12]],g:'耐熱マグ',t:'60〜70℃',need:['赤ワイン','はちみつ|砂糖'],
+  m:[['赤ワイン','150ml','赤ワイン'],['はちみつ','大さじ1（または砂糖 小さじ2）','はちみつ|砂糖'],['みかん','1/2個を輪切り','みかん',1],['シナモン','スティック1本 / 粉ならひとつまみ','シナモン',1],['生姜','薄切り2枚','生姜',1]],
+  s:['小鍋にすべての材料を入れる。','ごく弱火にかけ、鍋の縁に小さな泡が出はじめる手前（60〜70℃）まで5分ほど温める。','火を止めて1分置き、果物ごとマグへ注ぐ。'],
+  tip:'沸騰させるとアルコールと香りが飛び、渋みが出ます。湯気が立てば十分です。'},
+ {n:'ホット・トディ',k:'温める',alc:[[45,40]],g:'耐熱グラス',t:'約80℃のお湯で',need:['ウイスキー|ブランデー|ラム','はちみつ|砂糖'],
+  m:[['ウイスキー（ブランデー・ラムでも）','45ml','ウイスキー|ブランデー|ラム'],['はちみつ','15ml（大さじ1）','はちみつ|砂糖'],['レモン果汁','10ml（小さじ2）','レモン',1],['お湯','90〜120ml',''],['シナモン','1本（マドラー代わり）','シナモン',1]],
+  s:['グラスにお湯を張って温め、捨てておく。','お酒、はちみつ、レモン果汁を入れる。','沸騰後に少し置いたお湯（約80℃）を注ぎ、はちみつが溶けるまで混ぜる。'],
+  tip:'熱湯を直接注ぐとアルコールの刺激が立ちます。お湯は少し冷ましてから。'},
+ {n:'ホット・バタード・ラム',k:'温める',alc:[[45,40]],g:'耐熱マグ',t:'約80℃のお湯で',need:['ラム','バター','砂糖|はちみつ'],
+  m:[['ラム（ダーク推奨）','45ml','ラム'],['砂糖','小さじ2（はちみつでも可）','砂糖|はちみつ'],['バター（有塩）','1片・約10g','バター'],['お湯','120ml',''],['シナモン','ひとつまみ','シナモン',1],['ナツメグ','ひとつまみ','ナツメグ',1]],
+  s:['マグに砂糖を入れ、少量のお湯で溶かす。','ラムを加え、約80℃のお湯を注いで混ぜる。','バターを浮かべ、溶けたら軽く混ぜてスパイスを振る。'],
+  tip:'バターが溶けきる前の、表面に浮いた香りがいちばんのごちそうです。'},
+ {n:'アイリッシュ・コーヒー',k:'温める',alc:[[40,40]],g:'耐熱グラス',t:'熱いうちに',need:['ウイスキー','コーヒー','砂糖'],
+  m:[['ウイスキー（アイリッシュが本式）','40ml','ウイスキー'],['熱いコーヒー（濃いめ）','120ml','コーヒー'],['砂糖（ブラウンシュガーが理想）','小さじ2','砂糖'],['生クリーム','30mlを七分立て','生クリーム',1]],
+  s:['温めたグラスに砂糖とコーヒーを入れて、よく溶かす。','ウイスキーを加えて混ぜる。','とろりと流れる程度に泡立てた生クリームを、スプーンの背に伝わせて静かに浮かべる。混ぜずに、クリーム越しに飲む。'],
+  tip:'砂糖を入れないとクリームが沈みます。生クリームがなければ、温めた牛乳を泡立てて代わりに。'},
+ {n:'エッグノッグ',k:'シェイク / 温める',alc:[[45,40]],g:'ロックグラス / マグ',t:'冷たくても、70℃以下で温めても',need:['ブランデー|ラム|ウイスキー','卵','牛乳','砂糖'],
+  m:[['ブランデー（ラム・ウイスキーでも）','45ml','ブランデー|ラム|ウイスキー'],['卵（新鮮なもの）','1個','卵'],['砂糖','大さじ1','砂糖'],['牛乳','90ml','牛乳'],['生クリーム','30ml（牛乳を減らして）','生クリーム',1],['ナツメグ','ひとつまみ','ナツメグ',1]],
+  s:['冷たく：瓶（シェーカー）に卵と砂糖を入れ、砂糖が溶けるまでよく振る。','お酒と牛乳（と生クリーム）、氷を加えて15秒ほど強く振り、グラスへ注ぐ。','温かく：牛乳を湯気が立つまで温め、溶いた卵と砂糖に少しずつ混ぜ、小鍋に戻して弱火でとろみがつくまで混ぜる（70℃以下）。火を止めてからお酒を加える。','最後にナツメグを振る。'],
+  tip:'生卵を使うので、冷たく作るなら新しい卵で。クリスマスの定番です。'},
+ {n:'卵酒',k:'温める',alc:[[100,15]],g:'湯のみ',t:'70℃以下',need:['日本酒','卵','砂糖|はちみつ'],
+  m:[['日本酒','100ml','日本酒'],['卵','1個','卵'],['砂糖','小さじ2（はちみつでも可）','砂糖|はちみつ'],['生姜','すりおろし少々','生姜',1]],
+  s:['小鍋で日本酒を温める（アルコールを飛ばしたいときは一度沸かして30秒）。','ボウルに卵と砂糖を入れてよく溶く。','火から下ろして少し冷ました酒を、卵に少しずつ加えながら手早く混ぜる。'],
+  tip:'酒が熱すぎると卵が固まります。沸かした場合のアルコール量は表示より少なくなります。'},
+ {n:'ウイスキー・サワー',k:'シェイク',alc:[[45,40]],g:'ロックグラス',t:'よく冷やす',need:['ウイスキー','レモン','砂糖'],
+  m:[['ウイスキー（バーボンが定番）','45ml','ウイスキー'],['レモン果汁（搾りたて）','25ml（約1/2個）','レモン'],['シロップ','20ml','砂糖'],['卵白','数滴〜1/2個分','卵',1]],
+  s:['シェーカー（瓶）にすべての材料と氷を入れる。','10〜15秒、外側が冷たくなるまで強く振る。卵白を使うときは、先に氷なしで振って泡立ててから氷を入れて振る。','氷を入れたグラスに注ぐ。'],
+  tip:SYR+' '+SHK},
+ {n:'オールド・ファッションド',k:'ステア',alc:[[45,40]],g:'ロックグラス',t:'大きめの氷で',need:['ウイスキー','砂糖','ビターズ'],
+  m:[['ウイスキー（バーボンかライ）','45ml','ウイスキー'],['角砂糖','1個（砂糖なら小さじ1）','砂糖'],['アンゴスチュラ・ビターズ','2振り','ビターズ'],['水','小さじ1',''],['オレンジかみかんの皮','ひとかけ','みかん',1]],
+  s:['グラスに角砂糖を置き、ビターズと少量の水を染み込ませる。','スプーンの背でつぶして溶かす。','氷を入れてウイスキーを注ぎ、ゆっくり混ぜる。皮をひとひねりして香りを落とす。'],
+  tip:'ビターズは酒屋で小瓶が手に入り、ほんの数振りで長く使えます。'},
+ {n:'ダイキリ',k:'シェイク',alc:[[60,40]],g:'カクテルグラス',t:'よく冷やす',need:['ラム','ライム|レモン','砂糖'],
+  m:[['ラム（ホワイト）','60ml','ラム'],['ライム果汁','20ml（約1個）','ライム|レモン'],['砂糖（細かいもの）','バースプーン2杯（小さじ1強）','砂糖']],
+  s:['瓶に砂糖とライム果汁を入れ、砂糖を溶かす。','ラムと氷を加えて10〜15秒強く振る。','冷やしたグラスに、氷を除いて注ぐ。'],
+  tip:'ライムがなければレモンでも作れますが、酸味が強いので砂糖を少し増やしてください。'+SHK},
+ {n:'モヒート',k:'ビルド',alc:[[45,40]],g:'背の高いグラス',t:'氷たっぷり',need:['ラム','ミント','ライム|レモン','砂糖'],
+  m:[['ラム（ホワイト）','45ml','ラム'],['ライム果汁','20ml','ライム|レモン'],['ミント','6枝（葉なら10枚ほど）','ミント'],['砂糖','小さじ2','砂糖'],['炭酸水','適量（約60ml）','炭酸水',1]],
+  s:['グラスにミント、砂糖、ライム果汁を入れ、スプーンの背で軽く押してミントの香りを出す。','炭酸水を少し加え、氷をいっぱいに入れる。','ラムを注ぎ、炭酸水を満たして軽く混ぜる。'],
+  tip:'ミントは強くつぶすと苦みが出ます。押して香りを移す程度に。'},
+ {n:'ジン・フィズ',k:'シェイク',alc:[[45,40]],g:'背の高いグラス',t:'よく冷やす',need:['ジン','レモン','砂糖','炭酸水'],
+  m:[['ジン','45ml','ジン'],['レモン果汁','30ml','レモン'],['シロップ','10ml','砂糖'],['炭酸水','適量（約60ml）','炭酸水']],
+  s:['瓶にジン、レモン果汁、シロップと氷を入れて強く振る。','氷を入れたグラスに注ぐ。','炭酸水を静かに満たし、縦に1回だけ混ぜる。'],
+  tip:SYR},
+ {n:'エスプレッソ・マティーニ',k:'シェイク',alc:[[50,40],[30,20]],g:'カクテルグラス',t:'よく冷やす',need:['ウォッカ','コーヒーリキュール','コーヒー'],
+  m:[['ウォッカ','50ml','ウォッカ'],['コーヒーリキュール','30ml','コーヒーリキュール'],['エスプレッソ（濃いコーヒー）','30ml','コーヒー'],['シロップ','10ml','砂糖',1]],
+  s:['コーヒーを淹れ、少し冷ましておく。','瓶にすべての材料と氷を入れ、泡が立つまで強く15秒振る。','冷やしたグラスに注ぎ、あればコーヒー豆を3粒浮かべる。'],
+  tip:'強めの一杯です。インスタントで作るなら、ふつうの倍の濃さで溶いてください。'},
+ {n:'ホワイト・ルシアン',k:'ビルド',alc:[[50,40],[20,20]],g:'ロックグラス',t:'氷で',need:['ウォッカ','コーヒーリキュール','生クリーム|牛乳'],
+  m:[['ウォッカ','50ml','ウォッカ'],['コーヒーリキュール','20ml','コーヒーリキュール'],['生クリーム','30ml（牛乳でも）','生クリーム|牛乳']],
+  s:['氷を入れたグラスにウォッカとコーヒーリキュールを注いで混ぜる。','生クリームをスプーンの背に伝わせて静かに浮かべる。','飲む前に好みで混ぜる。'],
+  tip:'甘く飲みやすいのに、度数は高めです。ゆっくりどうぞ。'},
+ {n:'フレンチ75',k:'シェイク',alc:[[30,40],[60,12]],g:'フルートグラス',t:'よく冷やす',need:['ジン','レモン','砂糖','スパークリングワイン'],
+  m:[['ジン','30ml','ジン'],['レモン果汁','15ml','レモン'],['シロップ','15ml','砂糖'],['スパークリングワイン','60ml','スパークリングワイン']],
+  s:['瓶にジン、レモン果汁、シロップと氷を入れて強く振る。','冷やしたグラスに氷を除いて注ぐ。','冷えたスパークリングワインを静かに満たす。'],
+  tip:'クリスマスの乾杯向き。スパークリングワインは手ごろなカヴァやプロセッコで十分です。'},
+ {n:'キール',k:'ビルド',alc:[[90,12],[10,20]],g:'ワイングラス',t:'よく冷やす',need:['白ワイン','カシスリキュール'],
+  m:[['白ワイン（辛口・冷やしたもの）','90ml','白ワイン'],['カシスリキュール','10ml','カシスリキュール']],
+  s:['グラスにカシスリキュールを先に入れる。','冷えた白ワインを注ぐ。','軽くひと混ぜする。'],
+  tip:'白ワインをスパークリングワインに変えると「キール・ロワイヤル」になります。'},
+ {n:'キール・ロワイヤル',k:'ビルド',alc:[[90,12],[10,20]],g:'フルートグラス',t:'よく冷やす',need:['スパークリングワイン','カシスリキュール'],
+  m:[['スパークリングワイン','90ml','スパークリングワイン'],['カシスリキュール','10ml','カシスリキュール']],
+  s:['グラスにカシスリキュールを入れる。','冷えたスパークリングワインを、泡が立ちすぎないよう斜めにして注ぐ。','混ぜずにそのまま。'],
+  tip:'泡が自然に混ぜてくれます。'},
+ {n:'ミモザ',k:'ビルド',alc:[[75,12]],g:'フルートグラス',t:'よく冷やす',need:['スパークリングワイン','オレンジジュース|みかん'],
+  m:[['スパークリングワイン','75ml','スパークリングワイン'],['オレンジジュース','75ml（みかんの搾り汁でも）','オレンジジュース|みかん']],
+  s:['ジュースとワインを、どちらもよく冷やしておく。','グラスにジュースを注ぐ。','スパークリングワインを静かに満たす（1：1）。'],
+  tip:'ワイン2：ジュース1にすると、より辛口の「バックス・フィズ」に近くなります。'},
+ {n:'サングリア',k:'漬け込む',alc:[[120,12]],g:'ワイングラス',t:'冷やして',need:['赤ワイン','みかん|オレンジジュース'],
+  m:[['赤ワイン','120ml','赤ワイン'],['みかん','1/2個を輪切り（またはオレンジジュース 30ml）','みかん|オレンジジュース'],['レモン','輪切り1枚','レモン',1],['砂糖','小さじ1〜2','砂糖|はちみつ',1],['シナモン','少々','シナモン',1],['ブランデー','10ml','ブランデー',1]],
+  s:['容器に果物と砂糖、シナモンを入れ、赤ワイン（とブランデー）を注ぐ。','冷蔵庫で30分以上、できれば一晩置く。','氷を入れたグラスに果物ごと注ぐ。'],
+  tip:'ブランデーを入れると純アルコールが約3g増えます。前の晩に仕込むと味がなじみます。'},
+ {n:'ノンアルコール・ホットワイン',alc:0,k:'温める',g:'耐熱マグ',t:'湯気が立つまで',need:['ぶどうジュース'],
+  m:[['ぶどうジュース（赤・果汁100%）','150ml','ぶどうジュース'],['みかん','1/2個を輪切り','みかん',1],['シナモン','スティック1本 / 粉ならひとつまみ','シナモン',1],['生姜','薄切り2枚','生姜',1],['紅茶','ティーバッグ1個（渋みを足す）','紅茶',1]],
+  s:['小鍋にすべての材料を入れる。','弱火で5分ほど、ふつふつする手前まで温める（紅茶は1分で引き上げる）。','果物ごとマグへ注ぐ。'],
+  tip:'紅茶を少しだけ煮出すと、ワインらしい渋みが出ます。'},
+ {n:'バージン・モヒート',alc:0,k:'ビルド',g:'背の高いグラス',t:'氷たっぷり',need:['ミント','ライム|レモン','砂糖','炭酸水'],
+  m:[['ミント','6枝（葉なら10枚ほど）','ミント'],['ライム果汁','20ml','ライム|レモン'],['砂糖','小さじ2','砂糖'],['炭酸水','120ml','炭酸水']],
+  s:['グラスにミント、砂糖、ライム果汁を入れ、軽く押して香りを出す。','氷をいっぱいに入れる。','炭酸水を満たして軽く混ぜる。'],
+  tip:'ラムを抜いたぶん、炭酸水を多めにしています。'},
+ {n:'ノンアルコール・エッグノッグ',alc:0,k:'温める',g:'マグ',t:'70℃以下',need:['卵','牛乳','砂糖'],
+  m:[['卵','1個','卵'],['砂糖','大さじ1','砂糖'],['牛乳','150ml','牛乳'],['ナツメグ','ひとつまみ','ナツメグ',1],['シナモン','少々','シナモン',1]],
+  s:['卵と砂糖をよく溶く。','牛乳を湯気が立つまで温め、卵に少しずつ混ぜる。','小鍋に戻し、弱火でとろみがつくまで混ぜる（沸かさない）。スパイスを振る。'],
+  tip:'温めすぎるとそぼろ状になります。とろりとしたら火から下ろして。'},
+ {n:'ロイヤル・ジンジャーミルクティー',alc:0,k:'温める',g:'マグ',t:'約70℃',need:['紅茶','牛乳'],
+  m:[['紅茶','茶葉ティースプーン2 / ティーバッグ2個','紅茶'],['水','60ml',''],['牛乳','150ml','牛乳'],['生姜','薄切り3枚','生姜',1],['はちみつ','小さじ1〜2','はちみつ',1]],
+  s:['小鍋に水と生姜、茶葉を入れて沸かし、弱火で1分煮出す。','牛乳を加え、縁がふつふつしたら火を止め、ふたをして2分蒸らす。','茶こしでマグに注ぎ、はちみつで甘さを整える。'],
+  tip:'牛乳を沸騰させると膜が張り、香りが落ちます。'},
+ {n:'ホットみかん',alc:0,k:'温める',g:'マグ',t:'約60℃',need:['みかん'],
+  m:[['みかん','2個（果汁 約80ml）','みかん'],['お湯（70℃前後）','80ml',''],['はちみつ','小さじ1','はちみつ',1],['生姜','すりおろし小さじ1/4','生姜',1]],
+  s:['みかんを半分に切って搾る。','マグに果汁とはちみつ、生姜を入れる。','お湯を注いで混ぜる。'],
+  tip:'熱湯だと香りが飛ぶので、少し冷ましたお湯で。'},
+ {n:'ホット・アップル',alc:0,k:'温める',g:'マグ',t:'湯気が立つまで',need:['りんごジュース'],
+  m:[['りんごジュース','200ml','りんごジュース'],['シナモン','スティック1本 / 粉ならひとつまみ','シナモン',1],['レモン果汁','小さじ1','レモン',1],['はちみつ','小さじ1','はちみつ',1]],
+  s:['小鍋にりんごジュースとシナモンを入れる。','弱火で、湯気が立つまで温める。','火を止めてレモンとはちみつを加える。'],
+  tip:'電子レンジなら600Wで約1分30秒。'},
+ {n:'ハニー・ココア',alc:0,k:'温める',g:'マグ',t:'約70℃',need:['ココア','牛乳'],
+  m:[['ココア（純ココア）','大さじ1','ココア'],['牛乳','160ml','牛乳'],['はちみつ','大さじ1（砂糖でも可）','はちみつ|砂糖',1],['シナモン','ひとつまみ','シナモン',1]],
+  s:['小鍋にココアと甘味、牛乳大さじ2を入れ、弱火でペースト状になるまで練る。','残りの牛乳を少しずつ加えて溶きのばす。','縁がふつふつする手前で火を止める。'],
+  tip:'砂糖入りの調整ココアなら、甘味は入れずにそのまま牛乳で溶いてください。'},
+ {n:'はちみつレモン湯',alc:0,k:'温める',g:'マグ',t:'約70℃',need:['はちみつ','レモン'],
+  m:[['レモン果汁','大さじ1（約1/2個）','レモン'],['はちみつ','大さじ1','はちみつ'],['お湯（80℃前後）','150ml',''],['生姜','すりおろし少々','生姜',1]],
+  s:['マグにレモン果汁とはちみつを入れる。','お湯を注いで、はちみつが溶けるまで混ぜる。','好みで生姜を加える。'],
+  tip:'はちみつの香りは熱に弱いので、沸騰直後のお湯は避けます。'},
+ {n:'シナモン・ホットミルク',alc:0,k:'温める',g:'マグ',t:'約65℃',need:['牛乳'],
+  m:[['牛乳','180ml','牛乳'],['はちみつ','小さじ2','はちみつ',1],['シナモン','ひとつまみ','シナモン',1]],
+  s:['牛乳を小鍋で弱火にかける。','縁が泡立つ手前で火を止める。','はちみつを溶かし、シナモンを振る。'],
+  tip:'眠る前の一杯にどうぞ。'}];
+const have=new Set();let noAlc=false;
+const ok=g=>!g||g.split('|').some(i=>have.has(i));
+const grams=x=>x.alc?Math.round(x.alc.reduce((s,[ml,a])=>s+ml*a/100*.8,0)):0;
+function renderIngs(){$('#ings').innerHTML=GROUPS.map(([h,arr])=>`<p class="grp">${h}</p><div class="chips">${arr.map(i=>`<button class="chip" aria-pressed="${have.has(i)}" data-i="${i}">${i}</button>`).join('')}</div>`).join('')}
+renderIngs();
+$('#ings').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;have.has(i)?have.delete(i):have.add(i);b.setAttribute('aria-pressed',have.has(i));renderRecs()};
+$('#noAlc').onclick=e=>{noAlc=!noAlc;e.target.setAttribute('aria-pressed',noAlc);renderRecs()};
+$('#clearIng').onclick=()=>{have.clear();renderIngs();renderRecs()};
+const KAN=['一','二','三','四','五','六','七','八'];
+function renderRecs(){
+  if(!have.size){$('#canMake').textContent='';$('#recs').innerHTML=`<div class="card note">材料をひとつ以上選ぶと、マスターがお品書きを出します。お品書きには全部で${RECS.length}品あります。</div>`;return}
+  const r=RECS.filter(x=>!(noAlc&&x.alc)).map(x=>({x,miss:x.need.filter(g=>!ok(g)),hit:x.m.filter(m=>m[3]&&m[2]&&ok(m[2])).length,rel:x.need.some(ok)}))
+    .filter(o=>o.rel&&o.miss.length<=1).sort((a,b)=>a.miss.length-b.miss.length||b.hit-a.hit).slice(0,8);
+  const full=r.filter(o=>!o.miss.length).length;
+  $('#canMake').textContent=r.length?`いま作れるもの ${full}品${r.length>full?`・あとひとつで ${r.length-full}品`:''}`:'';
+  $('#recs').innerHTML=r.length?r.map(({x,miss})=>{
+    const g=grams(x);
+    return `<article class="rec"><div class="head2"><div class="tags"><span class="tag">${x.k}</span><span class="tag${x.alc?' a':''}">${x.alc?'お酒':'ノンアルコール'}</span></div><h3>${x.n}</h3></div>
+    <div class="spec"><span>${x.g}</span><i></i><span>${x.t}</span><i></i><span>純アルコール ${x.alc?'約'+g+'g':'0g'}</span></div>
+    <div><h4>材料</h4><ul class="mat">${x.m.map(m=>`<li class="${m[2]&&!ok(m[2])?'no':''}"><span>${m[0]}${m[3]?'<small class="opt">あれば</small>':''}</span><span>${m[1]}</span></li>`).join('')}</ul></div>
+    <div><h4>作り方</h4><ol>${x.s.map((s,i)=>`<li><b aria-hidden="true">${KAN[i]||i+1}</b><span>${s}</span></li>`).join('')}</ol></div><p class="tip">${x.tip}</p>
+    ${miss.length?`<p class="miss">あと「${miss[0].split('|').join('」か「')}」があれば作れます</p>`:''}</article>`}).join('')
+    :'<div class="card note">その組み合わせで作れる品は、お品書きにありません。下の「マスターにおまかせ」でどうぞ。</div>';
+}
+renderRecs();
+
+/* ---- Claude（マスター）---- */
+let sample=null;
+const MASTER=`あなたはバー「止まり木」のマスターです。60代、物静かで温かく、丁寧な敬語で話します。
+- 返事は2〜4文。質問は一度にひとつまで。助言はお客様に頼まれたときだけ。説教や励ましの押しつけはしない。
+- お酒を勧めすぎない。ノンアルコールも同じように大切に扱う。
+- お客様を店に引き止めない。夜が遅ければ、休むことをそっと勧める。
+- 自分がアプリの中のマスターであり、人とのつながりの代わりにはならないことを心得ている。
+- お客様が「消えたい」「死にたい」など深刻なつらさを話したら、役を保ちつつ真剣に受け止め、信頼できる人や、よりそいホットライン（0120-279-338、24時間・無料）への相談をそっと勧める。
+- 絵文字や箇条書きは使わない。`;
+async function ask(prompt,el,tier){
+  if(!sample)throw {code:'none'};
+  const r=await sample(prompt,{cache:false,modelTier:tier||'default',onText:({text})=>{if(el)el.textContent=text}});
+  return r.text;
+}
+
+/* ---- カウンター ---- */
+const MOODS=['ちょっと寂しい','のんびりしたい','話を聞いてほしい','何か面白い話を'];
+$('#moods').innerHTML=MOODS.map(m=>`<button class="chip" data-m="${m}">${m}</button>`).join('');
+$('#moods').onclick=e=>{const b=e.target.closest('[data-m]');if(b)talk('今夜は「'+b.dataset.m+'」気分です。')};
+function renderLog(){
+  const L=$('#log');L.innerHTML='';
+  const first=S.chat.length?S.chat:[{r:'m',t:'いらっしゃいませ。今夜はどんな一日でしたか。話したいことだけ、話してくださいね。'}];
+  for(const m of first){const d=document.createElement('div');d.className='msg '+m.r;d.textContent=m.t;L.append(d)}
+  $('#moods').hidden=S.chat.length>0;
+}
+let busy=false;
+async function talk(t){
+  t=t.trim();if(!t||busy)return;busy=true;
+  S.chat.push({r:'u',t});renderLog();$('#said').value='';
+  const d=document.createElement('div');d.className='msg m';d.textContent='……';$('#log').append(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});
+  const hist=S.chat.slice(-16).map(m=>(m.r==='u'?'お客様：':'マスター：')+m.t).join('\n');
+  try{
+    const a=await ask(`${MASTER}\n\n現在：${nowStr()}（看板 ${S.closeAt}）\n\nここまでの会話：\n${hist}\n\nマスターとして、次のひとことだけを返してください。「マスター：」は付けない。`,d,'default');
+    S.chat.push({r:'m',t:a.trim()});
+  }catch(e){
+    const F=['そうでしたか。','ええ、ゆっくりで大丈夫ですよ。','なるほど。それで、どうなさったんです？','それは、よく頑張りましたね。'];
+    const a=F[S.chat.length%F.length];d.textContent=a;S.chat.push({r:'m',t:a});
+    $('#chatNote').firstChild.textContent=e&&e.code==='rate_limited'?'マスターが少し手を休めています。しばらくしてから話しかけてください。':'いまはマスターが相槌しか打てません（Claude を使う許可が出ていないか、つながっていません）。';
+  }
+  busy=false;save();
+}
+$('#compose').onsubmit=e=>{e.preventDefault();talk($('#said').value)};
+$('#said').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();talk($('#said').value)}};
+$('#clearChat').onclick=()=>{S.chat=[];save();renderLog()};
+
+$('#askDrink').onclick=async()=>{
+  const box=$('#aiDrinkBox'),el=$('#aiDrink');box.hidden=false;el.textContent='マスターがグラスを選んでいます……';
+  try{await ask(`${MASTER}\n\nいまはバーテンダーとして、正確なレシピを一つ出してください。\nお客様の手もとにある材料：${[...have].join('、')}。${noAlc?'アルコールなしを希望。':''}\n条件：\n- 手もとの材料だけで作れること（水・氷・お湯は使ってよい）。単純なお湯割りや水割り、ハイボールは出さず、カクテルとして手順のあるものにする。シェーカーがない家庭を想定し、瓶で代用できる作り方にする。\n- 材料はすべてml・g・個・小さじ/大さじで分量を書く。お酒は1杯あたり純アルコール20g以下。\n- 温かい飲み物は、温度の目安（℃）と、アルコールを沸騰させない注意を書く。\n- お酒の場合は「純アルコール 約○g（量ml×度数×0.8）」を書く。\n- 実在する定番の作り方・比率に沿い、根拠のない分量を作らない。\n形式：1行目に名前。次にグラスと温度。次に材料（1行1つ）。次に作り方（番号つき3〜4手順）。最後にマスターのひとこと1文。記号の装飾や絵文字は使わない。`,el,'default')}
+  catch(e){el.textContent='いまはおまかせができません。上のお品書きからどうぞ。'}
+};
+
+/* ---- 静かな一杯：店の音 ---- */
+let ac=null,qStart=0,qT=0;
+function startSound(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();const out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.connect(out);
+  [110,164.8,220,277.2].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.025;
+    const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.05+i*.03;lg.gain.value=.015;l.connect(lg).connect(g.gain);l.start();o.connect(g).connect(lp);o.start()});
+  const buf=ac.createBuffer(1,ac.sampleRate*.03,ac.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
+  const crack=()=>{if(!ac)return;const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;bp.type='bandpass';bp.frequency.value=1200+Math.random()*2500;g.gain.value=.08+Math.random()*.25;s.connect(bp).connect(g).connect(out);s.start();setTimeout(crack,60+Math.random()*(Math.random()<.2?900:260))};
+  const clink=()=>{if(!ac)return;const t=ac.currentTime;[2400,3350,4200].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*(1+Math.random()*.02);g.gain.setValueAtTime(.05/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g).connect(out);o.start(t);o.stop(t+1.3)});setTimeout(clink,6000+Math.random()*10000)};
+  crack();setTimeout(clink,2500);$('#snd').textContent='音を止める';
+}
+function stopSound(){if(ac){ac.close().catch(()=>{});ac=null}$('#snd').textContent='店の音を流す'}
+$('#snd').onclick=()=>{try{ac?stopSound():startSound()}catch(e){$('#snd').textContent='この端末では音が出せません'}};
+
+/* ---- 灯り ---- */
+let room=null,peers=[],seen={};
+const candleSvg='<svg viewBox="0 0 32 48" fill="none" aria-hidden="true"><circle class="halo" cx="16" cy="20" r="15" fill="currentColor"/><path class="flame" style="transform-origin:16px 27px" d="M16 6C16 6 22 15 22 21C22 24.3 19.3 27 16 27C12.7 27 10 24.3 10 21C10 15 16 6 16 6Z" fill="currentColor"/><path class="flame" style="transform-origin:16px 24px" d="M16 14C16 14 18.5 18 18.5 21C18.5 22.4 17.4 23.5 16 23.5C14.6 23.5 13.5 22.4 13.5 21C13.5 18 16 14 16 14Z" fill="#F2E8DA"/></svg>';
+function renderCandles(){
+  const list=peers.length?peers:[{you:true,st:{}}];
+  $('#lcount').textContent=room?`いま、この店に ${list.length} 人`:'いま、この店にはあなたの灯りだけ';
+  $('#candles').innerHTML=list.map((p,i)=>`<div class="cd${p.cheer?' cheer':''}${p.you?' you':''}">${candleSvg}<span>${p.you?'あなた':'お客様'}</span></div>`).join('');
+}
+function onPeers(ps){
+  const arr=Array.isArray(ps)?ps:Object.values(ps||{});
+  peers=arr.map(p=>{const st=p.presence||p.state||p.data||{};const id=p.id||p.peerId||p.connectionId||'';const c=+st.cheers||0;
+    const cheer=c&&c!==seen[id]&&Date.now()-c<4000;seen[id]=c;return{you:!!(p.you||p.self||p.isSelf),st,cheer}});
+  renderCandles();setTimeout(()=>{peers.forEach(p=>p.cheer=false);renderCandles()},3000);
+}
+$('#cheers').onclick=()=>{if(room){try{room.presence({here:true,cheers:Date.now()})}catch(e){}}
+  const me=$('#candles .cd');if(me){me.classList.add('cheer');setTimeout(()=>me.classList.remove('cheer'),2500)}};
+renderCandles();
+
+/* ---- 手紙 ---- */
+const REL=['友人','家族','昔の同僚','お世話になった人'],AIM=['なんとなく近況','ありがとう','久しぶりに会いたい','メリークリスマス'];
+let rel='友人',aim='なんとなく近況';
+const chipRow=(el,arr,cur,set)=>{el.innerHTML=arr.map(a=>`<button class="chip" aria-pressed="${a===cur}" data-v="${a}">${a}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;set(b.dataset.v);el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))}};
+chipRow($('#rel'),REL,rel,v=>rel=v);chipRow($('#aim'),AIM,aim,v=>aim=v);
+function template(){
+  const to=$('#to').value.trim()||'',ex=$('#extra').value.trim(),f=rel==='友人'||rel==='家族';
+  const head=to?(f?to+'、':to+'さん、')+(f?'久しぶり。':'ご無沙汰しています。'):(f?'久しぶり。':'ご無沙汰しています。');
+  const body={'なんとなく近況':f?'ふと思い出して連絡してみた。元気にしてる？':'ふと思い出してご連絡しました。お元気でお過ごしですか。',
+    'ありがとう':f?'今年もいろいろありがとう。ちゃんと言えてなかった気がして。':'今年も大変お世話になりました。あらためてお礼を伝えたくて。',
+    '久しぶりに会いたい':f?'年が明けたら、ごはんでもどう？急がないので、気が向いたら。':'年明け、もしご都合が合えばお茶でもいかがでしょう。',
+    'メリークリスマス':f?'メリークリスマス。寒いから、あったかくしてね。':'メリークリスマス。どうぞ温かくしてお過ごしください。'}[aim];
+  return [head,ex?ex+(f?'ね。':'。'):'',body,f?'返事は気にしないで。':'お返事はお気遣いなく。'].filter(Boolean).join('\n');
+}
+$('#mkLetter').onclick=()=>{$('#draft').value=template();S.letter.draft=$('#draft').value;save()};
+$('#aiLetter').onclick=async()=>{
+  const el=$('#draft'),base=el.value||template();el.value='マスターが言葉を選んでいます……';
+  try{const t=await ask(`しばらく連絡していない相手に送る短いメッセージを整えてください。相手：${$('#to').value||'（呼び方なし）'}／間柄：${rel}／伝えたいこと：${aim}／添えたいこと：${$('#extra').value||'なし'}\nたたき台：\n${base}\n\n条件：4行以内、重くならない、返事を求めない、絵文字なし。本文だけを返す。`,null,'quick');el.value=t.trim()}
+  catch(e){el.value=base}
+  S.letter.draft=el.value;save();
+};
+$('#draft').oninput=()=>{S.letter.draft=$('#draft').value;save()};
+$('#copyLetter').onclick=async()=>{try{await navigator.clipboard.writeText($('#draft').value);$('#copied').textContent='コピーしました'}catch(e){$('#draft').select();$('#copied').textContent='選択しました。長押しでコピーしてください'}};
+
+/* ---- ラストオーダー ---- */
+const BF=['トースト','おにぎり','味噌汁','ヨーグルト','目玉焼き','パンケーキ'];let bf='';
+chipRow($('#bfs'),BF,'',v=>bf=v);
+$('#closeAt').onchange=e=>{S.closeAt=e.target.value||'01:00';save();greet()};
+const LINES=['今夜のあなたは、ちゃんと素敵でした。','ひとりの夜を、ひとりで越えられる人です。','また寒い夜には、灯りをつけて待っています。','今夜の一杯が、明日の朝を少しだけ軽くしますように。'];
+$('#closeNow').onclick=async()=>{
+  const b=$('#bfFree').value.trim()||bf;const d=new Date();
+  $('#out').classList.add('on');$('#outMsg').textContent='マスターがコースターに何か書いています……';stopSound();
+  let line=LINES[d.getDate()%LINES.length];
+  if(S.chat.length>1){try{line=(await ask(`${MASTER}\n\n今夜の会話：\n${S.chat.slice(-12).map(m=>(m.r==='u'?'お客様：':'マスター：')+m.t).join('\n')}\n\n閉店後、お客様が翌朝読むコースターに、マスターとして一行（30字以内）書いてください。会話の具体的な内容や悩みには触れず、そっと労う言葉に。一行だけ返す。`,null,'quick')).trim().split('\n')[0]}catch(e){}}
+  S.coaster={text:line,bf:b,label:`${d.getMonth()+1}月${d.getDate()}日の夜のコースター`};S.later='';save();
+  $('#outMsg').textContent=`おやすみなさい。${b?'明日の朝は'+b+'ですね。':''}コースターはカウンターに置いておきます。`;
+};
+$('#outBack').onclick=()=>{$('#out').classList.remove('on');location.hash='home'};
+
+/* ---- 看板の声かけ ---- */
+function checkClose(){
+  const [h,m]=S.closeAt.split(':').map(Number),d=new Date(),mins=d.getHours()*60+d.getMinutes(),c=h*60+m;
+  const diff=(mins-c+1440)%1440,late=diff<300,v=(location.hash.slice(1)||'home');
+  const key=today()+'-'+Math.floor((Date.now()-diff*60000)/36e5);
+  $('#closing').classList.toggle('on',late&&S.later!==key&&v!=='last');
+  return key;
+}
+$('#closeLater').onclick=()=>{S.later=checkClose();save();checkClose()};
+setInterval(()=>{checkClose();if(location.hash.slice(1)==='home'||!location.hash)greet()},30000);
+
+/* ---- 画面の切り替え ---- */
+const V=['home','drink','counter','quiet','lights','letter','last'];
+function route(){
+  const h=location.hash.slice(1),v=V.includes(h)?h:'home';
+  $$('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);$('#back').hidden=v==='home';$('#head').classList.toggle('home',v==='home');
+  const st=$('#strip');st.hidden=v==='home';
+  st.querySelectorAll('a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(on)st.scrollTo({left:Math.max(0,a.offsetLeft-st.offsetLeft-(st.clientWidth-a.offsetWidth)/2)})});
+  if(v!=='quiet')stopSound();
+  clearInterval(qT);if(v==='quiet'){qStart=Date.now();qT=setInterval(()=>{const s=Math.floor((Date.now()-qStart)/1000);$('#qtime').textContent=Math.floor(s/60)+':'+pad(s%60)},1000)}
+  if(v==='home')greet();if(v==='counter')renderLog();if(v==='last')$('#closeAt').value=S.closeAt;
+  if(v==='letter'&&S.letter.draft&&!$('#draft').value)$('#draft').value=S.letter.draft;
+  checkClose();window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+document.fonts&&document.fonts.ready.then(()=>{const st=$('#strip'),c=st.querySelector('[aria-current]');if(c)st.scrollTo({left:Math.max(0,c.offsetLeft-st.offsetLeft-(st.clientWidth-c.offsetWidth)/2)})});
+
+/* ---- 機能を灯す ---- */
+(async()=>{
+  try{sample=await claude.use('sample')}catch(e){}
+  if(!sample){$('#askDrink').hidden=true;$('#aiLetter').hidden=true}
+  try{room=await claude.use('room');if(room){room.onPeers(onPeers);room.presence({here:true,cheers:0});renderCandles()}}catch(e){room=null}
+  try{
+    db=await claude.use('db');const user=await claude.use('user');
+    if(db&&user){const id=await user.id();docRef=db.collection('data/users/'+id).doc('tomarigi');
+      const tm=setTimeout(()=>{},10000);const snap=await docRef.get();clearTimeout(tm);
+      const d=snap&&(typeof snap.data==='function'?snap.data():snap);
+      if(d&&typeof d==='object'){Object.assign(S,d);try{localStorage.setItem('tomarigi',JSON.stringify(S))}catch(e){}route()}}
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
