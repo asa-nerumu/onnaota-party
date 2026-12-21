@@ -1,0 +1,177 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一か八か！ 読まれたら没収</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:repeating-linear-gradient(2deg,#0002 0 2px,transparent 3px 7px),#241912;color:#fff4d6;font:bold 15px system-ui;text-align:center}
+main{max-width:590px;margin:auto;padding:12px;background:radial-gradient(ellipse,#20553a,#09261d 76%);border-inline:6px ridge #74492a;min-height:100svh}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.15;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='a'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3'/%3E%3C/filter%3E%3Cpath filter='url(%23a)' opacity='.95' d='M0 0h150v150H0z'/%3E%3C/svg%3E")}
+header,.row,nav,.stats{display:flex;align-items:center;gap:6px;justify-content:space-between}
+header b{font:900 italic clamp(23px,7vw,35px) serif;transform:rotate(-4deg);text-shadow:3px 3px #b10c02;-webkit-text-stroke:1px}
+button{font:inherit;color:#fff8df;background:#353631;border:2px outset #706b5a;padding:8px;cursor:pointer;box-shadow:0 3px #080702;touch-action:manipulation}
+button:active:enabled{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.55}header button,#reset{font-size:12px;padding:6px}
+.stats{background:#100e09;border:4px ridge #76614a;margin:14px 0;padding:9px;font-size:12px}.stats b{display:block;font:bold clamp(19px,5.4vw,28px) monospace;color:#ffcf24;text-shadow:0 0 6px #ff760078}
+h1{font:900 clamp(20px,5vw,26px) serif;margin:6px 0}#hint{font-size:13px;color:#ffdd8a;min-height:22px}
+#deck{position:relative;display:flex;justify-content:center;gap:10%;padding:18px 0 26px}
+.card{width:min(36%,155px);aspect-ratio: .79;font:900 clamp(69px,21vw,105px) serif;-webkit-text-stroke:3px;background:repeating-linear-gradient(95deg,#0000 0 4px,#5438090a 5px),#eadbb7;color:#16140e;border:7px double;border-radius:5px;transform:rotate(-6deg);box-shadow:0 0 0 4px #e4cfaa,0 8px #a5875d,3px 13px 9px #0009}
+.card+button{transform:rotate(6deg);color:#b11408}.card:disabled{opacity:.7}.card.picked{opacity:1;outline:5px solid #ffcd00}
+#cashpile{position:absolute;bottom:5px;pointer-events:none;transform:rotate(-7deg)}
+#cashpile i{display:block;background:linear-gradient(90deg,transparent 39%,#f5eed0 39% 58%,transparent 58%),repeating-radial-gradient(ellipse,#b4bb87 0 2px,#929967 3px);color:#293721;border:4px double #475331;font:bold 18px/35px serif;width:100px;height:43px;box-shadow:0 5px #938c63,0 7px #342d17;margin-top:-35px}
+#stamp{position:absolute;top:30%;font:900 clamp(32px,10vw,58px) serif;background:#f7edd2;color:#ba1004;border:7px double;padding:0 10px;transform:rotate(-10deg);box-shadow:3px 5px 6px #0009}
+#stamp:empty{display:none}#stamp.pop{animation:bang .22s}@keyframes bang{from{transform:scale(2) rotate(-20deg)}}
+#timer{height:5px;background:black;margin:8px 0}#bar{height:100%;background:#efab16}
+.panel{background:#18150f;border:3px ridge #846d49;margin:10px 0;padding:10px;display:grid;gap:9px}
+nav button,.row button{flex:1;padding:8px 1px}nav small{width:36px}button.on,#double{background:#ffd32e;color:#1f1401;border-color:#faab1c}
+#all,#bank{background:#b6160b;border-color:#db4f31}#bank{font-size:19px}#reset{flex:.45}
+#info{color:#ffe366;font-size:14px}footer,small{font-size:12px;color:#d4ccb1}
+dialog{background:#e6d6b1;color:#21180f;border:6px double;width:min(92%,420px);line-height:1.65}dialog::backdrop{background:#000b}p{text-align:left}
+</style>
+<main>
+<header><b>一か八かッ！</b><div><button id="sound">音 ON</button> <button id="help">遊び方</button></div></header>
+<div class="stats"><div>手持ち<b id="cash"></b></div><div>連勝<b id="chain"></b></div><div>収支<b id="goal"></b></div></div>
+<h1 id="title" aria-live="polite"></h1><div id="hint"></div>
+<div id="deck"><button class="card">左</button><button class="card">右</button><div id="cashpile"></div><div id="stamp"></div></div>
+<div id="timer"><div id="bar"></div></div>
+<div class="row"><small>手筋</small><span id="history"></span><small id="time"></small></div>
+<div class="panel"><nav id="bets"><small>賭け金</small></nav>
+<div class="row"><button id="double">倍賭け</button><button id="all">全ツッパ</button></div>
+<nav id="modes"><small>勝負</small></nav><div id="info"></div></div>
+<div class="row"><button id="bank">勝ち逃げ</button><button id="reset">やり直す</button></div>
+<footer style="margin-top:12px" id="record"></footer></main>
+<dialog id="modal"><h2 id="heading"></h2><div id="body"></div><button id="cancel">戻る</button> <button class="on" id="ok"></button></dialog>
+<script>
+const $=id=>document.getElementById(id),names=['左','右'],modes=['堅実','普通','狂気'],rates=[.6,1,1.8],bets=[50,100,250,500]
+let money,streak,h,bet,mode,guess,reason,locked,deadline,limit,sound=true,audio,best=0,round
+try{best=+localStorage.bakuchiBest||0}catch{}
+// One short mono take per action, with fresh timing and surface noise.
+function take(kind){
+ const rate=32000, data=new Float32Array(rate*1.35), rand=Math.random
+ function hit(t,d,f,v,noise=0,drop=0){
+   let phase=0,prev=0
+   for(let i=0,j=Math.round(t*rate);i<d*rate&&j<data.length;i++,j++){
+     const x=i/rate/d, r=rand()*2-1
+     phase+=2*Math.PI*f*(1+drop*Math.exp(-12*x))/rate
+     data[j]+=v*Math.min(1,i/24)*Math.exp(-5*x)*(Math.sin(phase)*(1-noise)+(r-prev)*noise)
+     prev=r
+   }
+ }
+ function wood(t,v){
+   hit(t,.037,800,.32*v,.83)
+   hit(t,.115,376,.21*v,0,.12)
+   hit(t,.21,148,.38*v,0,.32)
+   hit(t,.31,78,.33*v,0,.5)
+ }
+ function paper(t,n){
+   for(let i=0;i<n;i++){
+     let at=t+i*.074+rand()*.012
+     hit(at,.085,940,.11,.89,1.6)
+     hit(at+.029,.058,530,.16,.68,2)
+     hit(at+.04,.045,245,.12,0,.5)
+   }
+ }
+ function coins(t,n){
+   for(let i=0;i<n;i++){
+     let at=t+i*.058+rand()*.047,f=1850+rand()*650
+     for(let bounce of [0,.057,.091]){
+       let v=bounce?.26:1
+       hit(at+bounce,.034,760,.14*v,.65)
+       hit(at+bounce,.26,f,.073*v)
+       hit(at+bounce,.15,f*1.63,.04*v)
+       hit(at+bounce,.1,f*2.42,.023*v)
+     }
+   }
+ }
+ switch(kind){
+   case 'win':wood(0,.68);coins(.085,Math.min(11,4+streak));break
+   case 'bust':wood(0,1);hit(.01,.88,45,.43,0,1.8);coins(.47,1);break
+   case 'loss':wood(0,1);break
+   case 'bank':paper(0,6);coins(.36,5);wood(.92,.7);break
+   case 'all':paper(0,5);wood(.39,1);break
+   case 'double':paper(0,3);wood(.25,.6);break
+   case 'mode':wood(0,.46);wood(.104,.32);break
+   default:paper(0,2)
+ }
+ // Short reflections from the walls of a small room.
+ for(let i=data.length-1;i>=0;i--)
+   data[i]=.72*Math.tanh(data[i]+.14*(data[i-730]||0)-.09*(data[i-1300]||0))
+ return data
+}
+let output
+function fx(kind){
+ if(!sound)return
+ try{
+   if(!audio){audio=new AudioContext();output=audio.createGain();output.connect(audio.destination)}
+   if(audio.state==='suspended')audio.resume()
+   const samples=take(kind),src=audio.createBufferSource()
+   src.buffer=audio.createBuffer(1,samples.length,32000)
+   src.buffer.getChannelData(0).set(samples)
+   src.connect(output);src.start()
+ }catch{sound=false;$('sound').textContent='音 OFF'}
+}
+$('sound').onclick=()=>{
+ sound=!sound
+ $('sound').textContent='音 '+(sound?'ON':'OFF')
+ if(output)output.gain.setTargetAtTime(sound?1:0,audio.currentTime,.005)
+ if(sound)fx('mode')
+}
+const cards=[...document.querySelectorAll('.card')]
+cards.forEach((c,i)=>c.onclick=()=>play(i))
+function buttons(id,list){list.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{fx(id==='bets'?'bet':'mode');if(id==='bets')bet=v;else{mode=i;prepare()}render()};$(id).append(b)})}
+buttons('bets',bets);buttons('modes',modes)
+function profit(){return Math.round(bet*(rates[mode]+Math.min(streak,4)*.1))}
+$('double').onclick=()=>{fx('double');bet*=2;render()}
+$('all').onclick=()=>{fx('all');bet=money;render()}
+function render(){
+$('double').disabled=locked||bet*2>money
+$('all').disabled=locked||bet===money
+$('cashpile').innerHTML='<i>百　　点</i>'.repeat(Math.min(7,Math.ceil(bet/100)))
+$('bank').textContent=money>1000?'勝ち逃げ ＋'+(money-1000):'精算して帰る'
+
+$('cash').textContent=money.toLocaleString();$('chain').textContent=streak;$('goal').textContent=(money>1000?'+':'')+(money-1000).toLocaleString()
+$('history').textContent=h.slice(-10).map(x=>x?'右':'左').join(' ')||'—'
+$('record').textContent='最高精算額 '+best+'　·　架空チップ専用'
+$('info').textContent='張り '+bet+' ｜ 勝ち ＋'+profit()+'　／　負け −'+bet+'　｜　'+(limit?limit+'秒':'時間無制限')
+for(let id of ['bets','modes'])[...$(id).querySelectorAll('button')].forEach((b,i)=>{b.disabled=locked||(id==='bets'?bets[i]>money:!!streak);b.classList.toggle('on',id==='bets'?bets[i]===bet:i===mode)})
+cards.forEach(c=>c.disabled=locked);$('help').disabled=$('reset').disabled=locked;$('bank').disabled=locked||!round
+}
+function prepare(){
+$('stamp').textContent=''
+$('stamp').className=''
+locked=false;cards.forEach(c=>c.classList.remove('picked'))
+limit=mode?Math.max(2,(mode===1?8:5)-Math.floor(streak/2)):0
+deadline=performance.now()+limit*1000
+let scores=[1,1],n=h.length
+for(let j=0;j<n;j++)for(let k=0;k<=Math.min(3,j);k++)if(!k||h.slice(j-k,j).join()==h.slice(-k).join())scores[h[j]]+=2**k
+guess=+(Math.random()<scores[1]/(scores[0]+scores[1]))
+let random=Math.random()<[.5,.22,0][mode];if(random)guess=+(Math.random()<.5)
+reason=random||!n?'直感':'履歴（左 '+scores[0]+' 対 右 '+scores[1]+'）'
+$('title').textContent=n?'もう張ったぜ。どっちだ？':'さあ、左か右か！'
+$('hint').textContent=n?'直近の傾向　左 '+h.slice(-10).filter(x=>!x).length+' 回 ・ 右 '+h.slice(-10).filter(Boolean).length+' 回':'胴元に読まれたら賭け金は没収！'
+render()
+}
+function start(){money=1000;round=streak=mode=0;bet=100;h=[];prepare()}
+function play(x){
+if(locked||$('modal').open)return
+if(limit&&performance.now()>=deadline)x=-1
+locked=true;round++
+let win=x>=0&&guess!==x,d=win?profit():-bet
+money+=d;streak=win?streak+1:0
+if(x>=0){h.push(x);cards[x].classList.add('picked')}
+$('title').textContent=(win?'いただき！ ＋':x<0?'時間切れ −':'読まれた！ −')+Math.abs(d)
+$('hint').textContent='相手の予測　'+names[guess]+'　｜　'+reason+'から判断'
+$('stamp').textContent=win?'大当り':money?'没 収':'破 産'
+$('stamp').className='pop'
+fx(win?'win':money?'loss':'bust');render()
+setTimeout(()=>{if(money<=0||money>=3000)finish();else{if(bet>money)bet=money;prepare()}},1500)
+}
+function popup(t,msg,label,action){
+let m=$('modal'),old=performance.now();$('heading').textContent=t;$('body').innerHTML=msg;$('ok').textContent=label;$('cancel').hidden=locked||!action
+m.oncancel=e=>{if(locked)e.preventDefault()}
+m.onclose=()=>{if(m.returnValue!=='yes')deadline+=performance.now()-old}
+m.returnValue='';$('cancel').onclick=()=>m.close();$('ok').onclick=()=>{m.close('yes');if(action)action();else deadline+=performance.now()-old};m.showModal()
+}
+function finish(){locked=true;best=Math.max(best,money);try{localStorage.bakuchiBest=best}catch{}popup(money>=3000?'大勝ち！':money<=0?'スッカラカン！':'精算完了',round+' 手で '+money+' チップ<br>収支 '+(money>=1000?'＋':'')+(money-1000)+'<br><br>','もう一度',start)}
+$('bank').onclick=()=>{fx('bank');finish()}
+$('reset').onclick=()=>{if(!locked)popup('最初から遊ぶ？','現在のチップと履歴をリセットします。<br><br>','やり直す',start)}
+$('help').onclick=()=>{if(!locked)popup('一か八かッ！',`<p>相手は直近と同じ並びの後に選んだカードを重く数え、その比率で予測します。堅実と普通では時々直感で選びます。予測と違うカードなら勝ち。同じなら賭け金を失います。左右キーでも選べます。</p><p>堅実は時間無制限で利益60%。普通は8秒で100%、狂気は5秒で180%。時間切れは負けです。時間はモード選択時と各手の開始時から進みます。</p><p>連勝ごとに利益率が10ポイント上昇（最大40）。連勝中はリスク固定で、時間制限も短くなります。倍賭けは今の賭け金を2倍に、全ツッパは手持ちを全部賭けます。3,000到達でクリア。途中精算でも記録が残ります。</p>`,'閉じる')}
+onkeydown=e=>{if(!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key))play(+(e.key==='ArrowRight'))}
+function tick(){if(!locked&&!$('modal').open){let left=Math.max(0,deadline-performance.now());$('time').textContent=limit?(left/1000).toFixed(1)+' 秒':'∞ 無制限';$('bar').style.width=(limit?left/(limit*10):100)+'%';if(limit&&!left)play(-1)}requestAnimationFrame(tick)}
+start();tick()
+</script></html>
