@@ -1,0 +1,7 @@
+node_modules/
+.local/
+.env*
+*.log
+/*.png
+/*results.json
+/public/art.js

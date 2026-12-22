@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>よいどれ横丁｜バーチャル忘年会</title><link rel="stylesheet" href="style.css"><link rel="icon" href="data:,"></head>
+<body>
+<header><div class="wrap">
+<div class="logo"><span data-icon="lantern"></span>よいどれ横丁</div>
+<button id="invite" class="red"><span data-icon="link"></span>招待リンク<span class="wide">をコピー</span></button>
+<button id="leave"><span data-icon="exit"></span>退室</button>
+</div></header>
+<main class="wrap">
+<div class="title"><h1>忘年会ルーム</h1><button id="members"><b></b><span id="count">接続中</span></button><small><span data-icon="mask"></span>匿名参加</small></div>
+<div class="layout">
+<section class="scene"><img id="bar" alt="雪の夜に提灯が灯る居酒屋。店長ねこがカウンターでお出迎え">
+<div id="seats"></div><div id="effects"></div>
+<div id="drinkbar"><span id="glass"></span><div><strong id="drinkname"></strong><div id="meter"></div></div><button id="sip">飲む</button></div>
+</section>
+<aside><h2><span data-icon="chat"></span>チャット</h2><div id="logs"></div>
+<form><input maxlength="160" placeholder="メッセージを入力…" aria-label="メッセージ" autocomplete="off"><button class="red" aria-label="送信"><span data-icon="send"></span></button></form></aside>
+<nav>
+<button id="mic"><span data-icon="mute"></span><span>マイクOFF</span></button>
+<button id="order"><span data-icon="beer"></span><span>ドリンク</span></button>
+<button class="red" id="cheers"><span data-icon="cheers"></span><span>乾杯！</span></button>
+<button id="react" aria-expanded="false" aria-controls="reactions"><span data-icon="smile"></span><span>リアクション</span></button>
+<button id="games"><span data-icon="game"></span><span>ミニゲーム</span></button>
+<div id="reactions" role="group" aria-label="リアクション" hidden></div>
+</nav></div>
+<div id="notice" role="status"></div>
+</main>
+<dialog><button id="close" aria-label="閉じる" data-icon="close"></button><h2 id="heading"></h2><div id="content"></div></dialog>
+<script src="livekit.js"></script><script src="app.js"></script></body></html>

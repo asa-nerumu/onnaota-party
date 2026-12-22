@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: yoidore-yokocho
+    runtime: node
+    region: singapore
+    plan: free
+    branch: feature/bonenkai-livekit
+    rootDir: bonenkai
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
