@@ -123,6 +123,9 @@ function render(){
   seat.id='u'+u.id
   if(!large){seat.style.left=layouts[users.length][i]+'%';seat.style.top='81%'}
   guest(seat,u.avatar)
+  const wave=el(seat,'div',null,'voice-wave')
+  wave.setAttribute('aria-hidden','true')
+  for(let bar=0;bar<3;bar++)el(wave,'i')
   const label=el(seat,'strong',u.mic?'🎙':'')
   el(label,'span',u.name)
   label.title=u.name+(u.id===id?'（あなた）':'')
@@ -135,15 +138,18 @@ function render(){
  for(let i=0;i<4;i++)el($('#meter'),'span',null,i<me.level?'full':'')
  $('#sip').textContent=me.level?'飲む':'おかわり'
  if(dialog.open&&panel==='members')members()
+ else paintSpeakers()
 }
 function members(){
  show('参加者　'+users.length+'人','members')
  users.forEach(u=>{
   const row=el(content,'div',null,'person')
+  row.id='member-'+u.id
   guest(row,u.avatar)
   el(row,'span',u.name+(u.id===id?'（あなた）':''))
   el(row,'small',u.mic?'マイクON':'マイクOFF')
  })
+ paintSpeakers()
 }
 $('#members').onclick=members
 $('#invite').onclick=async()=>{
@@ -232,9 +238,36 @@ function play(){
 }
 let voiceRoom,voiceRetry
 const micButton=$('#mic')
+function paintSpeakers(){
+ const active=new Set()
+ if(voiceRoom?.state==='connected'){
+  for(const p of voiceRoom.activeSpeakers){
+   if(p.isMicrophoneEnabled)active.add(p.identity)
+  }
+ }
+ for(const u of users){
+  const speaking=u.mic&&active.has(u.id)
+  const seat=document.getElementById('u'+u.id)
+  if(seat&&seat.classList.contains('speaking')!==speaking){
+   seat.classList.toggle('speaking',speaking)
+   const label=seat.querySelector('strong')
+   label.title=u.name+(u.id===id?'（あなた）':'')+(speaking?' 発言中':'')
+   label.setAttribute('aria-label',label.title)
+  }
+  const member=document.getElementById('member-'+u.id)
+  if(member){
+   member.classList.toggle('speaking',speaking)
+   member.querySelector('small').textContent=speaking?'発言中':u.mic?'マイクON':'マイクOFF'
+  }
+ }
+ const self=active.has(id)
+ micButton.classList.toggle('speaking',self)
+ if(micButton.classList.contains('on'))micButton.querySelector('span').textContent=self?'発言中':'マイクON'
+}
 function micDisplay(on,label){
  micButton.classList.toggle('on',on)
  micButton.innerHTML=icon(on?'mic':'mute')+'<span>'+(label||(on?'マイクON':'マイクOFF'))+'</span>'
+ paintSpeakers()
 }
 function leaveVoice(){
  clearTimeout(voiceRetry)
@@ -282,9 +315,12 @@ async function joinVoice(d){
   document.body.append(audio)
  }).on(E.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()))
  .on(E.AudioPlaybackStatusChanged,playback)
+ .on(E.ActiveSpeakersChanged,paintSpeakers)
+ .on(E.TrackMuted,paintSpeakers)
+ .on(E.ParticipantDisconnected,paintSpeakers)
  .on(E.LocalTrackUnpublished,syncMic)
  .on(E.Disconnected,()=>retryVoice(room))
- .on(E.Reconnecting,()=>{micButton.disabled=true;notice('通話を再接続中です')})
+ .on(E.Reconnecting,()=>{micButton.disabled=true;paintSpeakers();notice('通話を再接続中です')})
  .on(E.Reconnected,()=>{micButton.disabled=false;syncMic();playback()})
  try{
   await room.connect(d.url,d.token)
