@@ -23,9 +23,9 @@ function sprite(url,width,height,rect,attrs,overlay=''){
  const [x,y,w,h]=rect
  return '<svg '+attrs+' viewBox="0 0 '+w+' '+h+'"><svg style="width:'+w+'px;height:'+h+'px;overflow:hidden"><image x="'+(-x)+'" y="'+(-y)+'" width="'+width+'" height="'+height+'" href="'+url+'"/><g transform="translate('+(-x)+' '+(-y)+')">'+overlay+'</g></svg></svg>'
 }
-function guest(parent,i){
+function guest(parent,i,sip=false){
  const x=[28,454,899,1336,19,454,895,1336][i]
- parent.insertAdjacentHTML('beforeend',sprite(guestsURL,1774,887,[x,i<4?0:448,434,444],'class="guest" aria-hidden="true"'))
+ parent.insertAdjacentHTML('beforeend',sprite(sip?'/sipping.png':guestsURL,1774,887,[x,i<4?0:448,434,444],'class="guest'+(sip?' raised':'')+'" aria-hidden="true"'))
 }
 function icon(key){
  const index=items.indexOf(key==='mute'?'mic':key==='yum'?'smile':key)
@@ -108,10 +108,41 @@ $('form').onsubmit=e=>{
  e.preventDefault();const input=$('input')
  if(input.value.trim()&&ws.readyState===1){send('chat',{text:input.value});input.value=''}
 }
+function animateSip(seat){
+ const actor=seat.querySelector('.actor')
+ clearTimeout(actor.sipTimer)
+ actor.classList.remove('sipping')
+ void actor.offsetWidth
+ actor.classList.add('sipping')
+ actor.sipTimer=setTimeout(()=>actor.classList.remove('sipping'),1400)
+}
+function updateActor(seat,u){
+ let actor=seat.querySelector('.actor')
+ if(!actor){
+  actor=el(seat,'div',null,'actor')
+  guest(actor,u.avatar)
+  guest(actor,u.avatar,true)
+ }
+ const drink=String(u.drink)
+ if(actor.dataset.drink!==drink||Number(actor.dataset.level)<u.level){
+  clearTimeout(actor.sipTimer)
+  actor.classList.remove('sipping')
+  actor.querySelector('em')?.remove()
+  const glass=el(actor,'em')
+  glass.setAttribute('aria-label',drinks[u.drink].split(' ')[1])
+  // Lift the cup, not the sake flask.
+  glass.innerHTML=u.drink===1?sprite(itemsURL,1254,1254,[500,491,104,125],'class="pixel" aria-hidden="true"'):icon(['beer','sake','wine','lemon','tea','orange'][u.drink])
+  actor.dataset.drink=drink
+ }
+ actor.dataset.level=u.level
+}
 function render(){
  me=users.find(u=>u.id===id)
  $('#count').textContent=users.length+' / '+capacity+'人'
- $('#seats').replaceChildren()
+ // Preserve each ongoing gesture when another guest drinks or mutes.
+ for(const seat of [...$('#seats').children]){
+  if(!users.some(u=>'u'+u.id===seat.id))seat.remove()
+ }
  const layouts=[[],[50],[43,61],[41,57,73],[25,42,59,76],[22,36,50,64,78],[20,32,44,56,68,80],[18,29,40,51,62,73,84],[17,27,37,47,57,67,77,87]]
  const large=users.length>8
  $('.scene').classList.toggle('large',large)
@@ -119,18 +150,25 @@ function render(){
  $('#seats').style.setProperty('--columns',Math.ceil(users.length/2))
  $('#seats').classList.toggle('crowded',users.length>4)
  users.forEach((u,i)=>{
-  const seat=el($('#seats'),'div',null,'seat')
-  seat.id='u'+u.id
-  if(!large){seat.style.left=layouts[users.length][i]+'%';seat.style.top='81%'}
-  guest(seat,u.avatar)
-  const wave=el(seat,'div',null,'voice-wave')
-  wave.setAttribute('aria-hidden','true')
-  for(let bar=0;bar<3;bar++)el(wave,'i')
-  const label=el(seat,'strong',u.mic?'🎙':'')
-  el(label,'span',u.name)
-  label.title=u.name+(u.id===id?'（あなた）':'')
-  seat.classList.toggle('mine',u.id===id)
-  if(u.level)el(seat,'em',drinks[u.drink].split(' ')[0])
+  let seat=document.getElementById('u'+u.id)
+  if(!seat){
+   seat=el($('#seats'),'div',null,'seat')
+   seat.id='u'+u.id
+   seat.classList.toggle('mine',u.id===id)
+   const wave=el(seat,'div',null,'voice-wave')
+   wave.setAttribute('aria-hidden','true')
+   for(let bar=0;bar<3;bar++)el(wave,'i')
+  }
+  seat.style.left=large?'':layouts[users.length][i]+'%'
+  seat.style.top=large?'':'81%'
+  updateActor(seat,u)
+  if(seat.dataset.mic!==String(u.mic)){
+   seat.dataset.mic=u.mic
+   seat.querySelector('strong')?.remove()
+   const label=el(seat,'strong',u.mic?'🎙':'')
+   el(label,'span',u.name)
+   label.title=u.name+(u.id===id?'（あなた）':'')
+  }
  })
  const [emoji,name]=drinks[me.drink].split(' ')
  pixelText($('#glass'),emoji);$('#drinkname').textContent=name
@@ -195,6 +233,7 @@ document.addEventListener('keydown',e=>{
 $('#cheers').onclick=()=>send('cheers')
 function effect(d){
  const seat=$('#u'+d.id);if(!seat)return
+ if(d.action==='sip'||d.emoji==='😋')return animateSip(seat)
  const f=el($('#effects'),'div',d.emoji,'float')
  const lane=Number(seat.dataset.lane||0)
  seat.dataset.lane=(lane+1)%5

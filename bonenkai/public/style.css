@@ -64,7 +64,37 @@ nav svg{width:32px;height:32px}
 #sip{background:#ffda73;font-size:14px;padding:5px 12px;box-shadow:0 2px var(--ink)}
 .seat{position:absolute;transform:translate(-50%,-100%);width:var(--size);container-type:inline-size}
 .seat:before{content:'';position:absolute;bottom:-2%;width:102%;height:9%;background:#51142180;border-radius:50%;filter:blur(2px)}
+.actor{position:relative;width:100%;aspect-ratio:434/444;container-type:inline-size}
 .seat .guest{width:100%;height:auto;display:block;position:relative;animation:bob 3s steps(3) infinite}
+.actor .raised{position:absolute;inset:0;visibility:hidden;animation:none}
+.actor[data-level="0"]:not(.sipping) em{display:none}
+.actor.sipping{--sip:1.4s steps(1) both}
+.actor.sipping .guest:first-child{animation:rest-pose var(--sip)}
+.actor.sipping .raised{animation:drink-pose var(--sip)}
+.actor.sipping em{animation:lift-glass 1.4s steps(4,end) both}
+@keyframes rest-pose{
+ 0%,77%{visibility:visible}
+ 21%{visibility:hidden}
+}
+@keyframes drink-pose{
+ 0%,77%{visibility:hidden}
+ 21%{visibility:visible}
+ 38%,59%{visibility:visible;translate:0 -2%}
+ 48%,68%{visibility:visible;translate:0 0}
+}
+@keyframes lift-glass{
+ 0%,95%,100%{left:65%;top:70%;transform:rotate(0deg)}
+ 21%,77%{left:34%;top:58%;transform:rotate(0deg)}
+ 38%,59%{left:33%;top:41%;transform:rotate(-14deg)}
+ 48%,68%{left:32%;top:44%;transform:rotate(-6deg)}
+}
+.actor.sipping em{right:auto;bottom:auto;width:36%;aspect-ratio:1}
+.actor.sipping em .pixel{width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){
+ .actor.sipping em{animation:none;left:33%;top:46%}
+ .actor.sipping .guest:first-child{animation:none;visibility:hidden}
+ .actor.sipping .raised{animation:none;visibility:visible}
+}
 .seat strong{position:absolute;bottom:103%;left:50%;transform:translateX(-50%);display:inline-flex;gap:2px;align-items:center;font-size:clamp(10px,1vw,14px);color:#fff4da;border:1px solid #f3b46a;border-radius:6px;background:#281923f5;white-space:nowrap;padding:3px 8px}
 .seat em{position:absolute;bottom:-5%;right:-3%;font-style:normal;font-size:30cqw;filter:drop-shadow(0 2px 1px #43101f99)}
 .crowded strong{font-size:clamp(8px,17cqw,12px);padding:2px 3px}
@@ -175,7 +205,7 @@ svg svg{display:block;width:100%;height:100%}
  border-bottom:6px solid #cd6b32;box-shadow:0 3px #5b2923;
  background:linear-gradient(transparent calc(100% - 5px),#ffb652 0);
 }
-.large .seat .guest{width:min(92%,76px);flex:none}
+.large .seat .actor{width:min(92%,76px);flex:none}
 .large .seat strong{top:4px;bottom:auto;font-size:clamp(9px,14cqw,12px);padding:2px 3px}
 .large .seat em{right:4%;bottom:0;font-size:min(28cqw,23px)}
 .large #drinkbar{position:relative;bottom:auto;width:max-content;margin:10px 0 12px}
@@ -184,7 +214,7 @@ dialog #heading{position:sticky;top:0;z-index:1}
 #close{z-index:2;position:sticky;float:right;margin:10px 10px -50px 0}
 @media(max-width:600px){
  .large .seat{flex-basis:14.25%;padding-top:20px}
- .large .seat .guest{width:88%}
+ .large .seat .actor{width:88%}
  .large .seat strong{font-size:clamp(8px,18cqw,10px);padding:1px 2px}
  .large .seat strong .pixel{position:absolute;top:120%;bottom:auto;left:0;width:11px;height:11px;z-index:1}
  .large .seat strong{z-index:1}

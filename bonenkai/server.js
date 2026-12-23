@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
  const path=req.url.split('?')[0]
  const file=path==='/'?'index.html':path.slice(1)
  if(path==='/healthz')return res.writeHead(200).end('ok')
- const asset=['bar.png','guests.png','items.png'].includes(file)
+ const asset=['bar.png','guests.png','sipping.png','items.png'].includes(file)
  if(!asset&&!['index.html','style.css','app.js','livekit.js'].includes(file)){res.writeHead(404).end();return}
  res.setHeader('Content-Type',asset?'image/png':({'html':'text/html','js':'text/javascript','css':'text/css'})[file.split('.')[1]]+'; charset=utf-8')
  res.setHeader('Cache-Control',asset?'public, max-age=86400':'no-cache')
@@ -108,7 +108,7 @@ function joinRoom(ws,key,profile){
    case 'voice':if(now>=nextVoice){nextVoice=now+2000;voice()}break
    case 'order':
     if(Number.isInteger(d.index)&&d.index>=0&&d.index<6){user.drink=d.index;user.level=4;state();broadcast({type:'action',id,emoji:'✨'})}break
-   case 'sip':if(user.level){user.level--;state();broadcast({type:'action',id,emoji:'😋'})}break
+   case 'sip':if(user.level){user.level--;state();broadcast({type:'action',id,action:'sip',emoji:'😋'})}break
    case 'cheers':log(user.name+' が乾杯しました！🍻');broadcast({type:'action',id,emoji:'🍻'});break
    case 'react':if(['😂','👏','❤️','🔥','🎉','👍'].includes(d.emoji))broadcast({type:'action',id,emoji:d.emoji});break
    case 'start':{
